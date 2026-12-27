@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   definitions-handler-tcl.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::DefHandlerTcl class
+ * @brief Provides the implementation of woss::DefHandlerTcl class
  *
  * Provides the implementation of the woss::DefHandlerTcl class
  */
@@ -33,6 +33,7 @@
 #ifdef WOSS_NS_MIRACLE_SUPPORT
 
 
+#include <iostream>
 #include <sediment-definitions.h>
 #include <time-definitions.h>
 #include <time-arrival-definitions.h>
@@ -46,7 +47,7 @@
 using namespace woss;
 
 /**
-* \brief Singleton implementation of DefHandler class
+* @brief Singleton implementation of DefHandler class
 *
 * Singleton implementation of DefHandler class
 */
@@ -80,7 +81,15 @@ int DefHandlerTcl::command( int argc, const char*const* argv ) {
       if (debug) 
         std::cout << "DefHandlerTcl::command() setPressureCreator called"  << std::endl;
 
-      auto pressure_creator = dynamic_cast< Pressure* >( tcl.lookup(argv[2]) )->clone();
+      auto looked_up_object = dynamic_cast< Pressure* >( tcl.lookup(argv[2]) );
+
+      if ( looked_up_object == nullptr ) {
+        std::cerr << "DefHandlerTcl::command() setPressureCreator error, object " << argv[2] 
+                  << " is not a Pressure instance" << std::endl;
+        return TCL_ERROR;
+      }
+
+      auto pressure_creator = looked_up_object->clone();
 
       if ( pressure_creator ) {
         SDefHandler::instance().setPressure(std::move(pressure_creator));
@@ -93,7 +102,15 @@ int DefHandlerTcl::command( int argc, const char*const* argv ) {
       if (debug) 
         std::cout << "DefHandlerTcl::command() setTimeArrCreator called"  << std::endl;
 
-      auto time_arr_creator = dynamic_cast< TimeArr* >( tcl.lookup(argv[2]) )->clone();
+      auto looked_up_object = dynamic_cast< TimeArr* >( tcl.lookup(argv[2]) );
+
+      if ( looked_up_object == nullptr ) {
+        std::cerr << "DefHandlerTcl::command() setTimeArrCreator error, object " << argv[2] 
+                  << " is not a TimeArr instance" << std::endl;
+        return TCL_ERROR;
+      }
+
+      auto time_arr_creator = looked_up_object->clone();
 
       if ( time_arr_creator ) {
         SDefHandler::instance().setTimeArr(std::move(time_arr_creator));
@@ -106,7 +123,15 @@ int DefHandlerTcl::command( int argc, const char*const* argv ) {
       if (debug) 
         std::cout << "DefHandlerTcl::command() setSedimentCreator called"  << std::endl;
 
-      auto sediment_creator = dynamic_cast< Sediment* >( tcl.lookup(argv[2]) )->clone();
+      auto looked_up_object = dynamic_cast< Sediment* >( tcl.lookup(argv[2]) );
+
+      if ( looked_up_object == nullptr ) {
+        std::cerr << "DefHandlerTcl::command() setSedimentCreator error, object " << argv[2] 
+                  << " is not a Sediment instance" << std::endl;
+        return TCL_ERROR;
+      }
+
+      auto sediment_creator = looked_up_object->clone();
 
       if ( sediment_creator ) { 
         SDefHandler::instance().setSediment(std::move(sediment_creator)); 
@@ -119,7 +144,15 @@ int DefHandlerTcl::command( int argc, const char*const* argv ) {
       if (debug) 
         std::cout << "DefHandlerTcl::command() setSSPCreator called"  << std::endl;
 
-      auto ssp_creator = dynamic_cast< SSP* >( tcl.lookup(argv[2]) )->clone();
+      auto looked_up_object = dynamic_cast< SSP* >( tcl.lookup(argv[2]) );
+
+      if ( looked_up_object == nullptr ) {
+        std::cerr << "DefHandlerTcl::command() setSSPCreator error, object " << argv[2] 
+                  << " is not a SSP instance" << std::endl;
+        return TCL_ERROR;
+      }
+
+      auto ssp_creator = looked_up_object->clone();
 
       if ( ssp_creator ) { 
         SDefHandler::instance().setSSP(std::move(ssp_creator)); 
@@ -132,7 +165,15 @@ int DefHandlerTcl::command( int argc, const char*const* argv ) {
       if (debug) 
         std::cout << "DefHandlerTcl::command() setAltimetryCreator called"  << std::endl;
 
-      auto altimetry_creator = dynamic_cast< Altimetry* >( tcl.lookup(argv[2]) )->clone();
+      auto looked_up_object = dynamic_cast< Altimetry* >( tcl.lookup(argv[2]) );
+
+      if ( looked_up_object == nullptr ) {
+        std::cerr << "DefHandlerTcl::command() setAltimetryCreator error, object " << argv[2] 
+                  << " is not a Altimetry instance" << std::endl;
+        return TCL_ERROR;
+      }
+
+      auto altimetry_creator = looked_up_object->clone();
 
       if ( altimetry_creator ) {
         SDefHandler::instance().setAltimetry(std::move(altimetry_creator));
@@ -145,7 +186,15 @@ int DefHandlerTcl::command( int argc, const char*const* argv ) {
       if (debug) 
         std::cout << "DefHandlerTcl::command() setTimeReferenceCreator called"  << std::endl;
 
-      auto time_reference = dynamic_cast< TimeReference* >( tcl.lookup(argv[2]) )->clone();
+      auto looked_up_object = dynamic_cast< TimeReference* >( tcl.lookup(argv[2]) );
+
+      if ( looked_up_object == nullptr ) {
+        std::cerr << "DefHandlerTcl::command() setTimeReferenceCreator error, object " << argv[2] 
+                  << " is not a TimeReference instance" << std::endl;
+        return TCL_ERROR;
+      }
+
+      auto time_reference = looked_up_object->clone();
 
       if ( time_reference ) {
         SDefHandler::instance().setTimeReference(std::move(time_reference));
@@ -158,7 +207,15 @@ int DefHandlerTcl::command( int argc, const char*const* argv ) {
       if (debug) 
         std::cout << "DefHandlerTcl::command() setRandomGeneratorCreator called"  << std::endl;
 
-      auto rand_generator = dynamic_cast< RandomGenerator* >( tcl.lookup(argv[2]) )->clone();
+      auto looked_up_object = dynamic_cast< RandomGenerator* >( tcl.lookup(argv[2]) );
+
+      if ( looked_up_object == nullptr ) {
+        std::cerr << "DefHandlerTcl::command() setRandomGeneratorCreator error, object " << argv[2] 
+                  << " is not a RandomGenerator instance" << std::endl;
+        return TCL_ERROR;
+      }
+
+      auto rand_generator = looked_up_object->clone();
 
       if ( rand_generator ) {
         SDefHandler::instance().setRandGenerator(std::move(rand_generator));
@@ -171,7 +228,15 @@ int DefHandlerTcl::command( int argc, const char*const* argv ) {
       if (debug) 
         std::cout << "DefHandlerTcl::command() setTransducerCreator called"  << std::endl;
 
-      auto transducer = dynamic_cast< Transducer* >( tcl.lookup(argv[2]) )->clone();
+      auto looked_up_object = dynamic_cast< Transducer* >( tcl.lookup(argv[2]) );
+
+      if ( looked_up_object == nullptr ) {
+        std::cerr << "DefHandlerTcl::command() setTransducerCreator error, object " << argv[2] 
+                  << " is not a Transducer instance" << std::endl;
+        return TCL_ERROR;
+      }
+
+      auto transducer = looked_up_object->clone();
 
       if ( transducer ) {
         SDefHandler::instance().setTransducer(std::move(transducer));
@@ -184,7 +249,15 @@ int DefHandlerTcl::command( int argc, const char*const* argv ) {
       if (debug) 
         std::cout << "DefHandlerTcl::command() setLocationCreator called"  << std::endl;
 
-      auto location = dynamic_cast< Location* >( tcl.lookup(argv[2]) )->clone();
+      auto looked_up_object = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+
+      if ( looked_up_object == nullptr ) {
+        std::cerr << "DefHandlerTcl::command() setLocationCreator error, object " << argv[2] 
+                  << " is not a Location instance" << std::endl;
+        return TCL_ERROR;
+      }
+
+      auto location = looked_up_object->clone();
 
       if ( location ) {
         SDefHandler::instance().setLocation(std::move(location));

@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   time-arrival-definitions-tcl.h
  * @author Federico Guerra
  *
- * \brief  Definitions and library for woss::TimeArrTcl class 
+ * @brief  Definitions and library for woss::TimeArrTcl class 
  *
  * Definitions and library for woss::TimeArrTcl class
  */
@@ -41,7 +41,7 @@
 namespace woss {
 
   /**
-  * \brief Tcl hook class, needed by Tcl::command() of woss::DefHandler
+  * @brief Tcl hook class, needed by Tcl::command() of woss::DefHandler
   *
   * Tcl hook class, needed by Tcl::command() of woss::DefHandler
   **/  
@@ -49,6 +49,6 @@ namespace woss {
 
 }
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
 #endif /* TIME_ARRIVAL_DEFINITIONS_TCL_H */

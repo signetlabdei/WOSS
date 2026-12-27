@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss-utilities-tcl.h
  * @author Federico Guerra
  *
- * \brief  Definitions and library for woss::WossUtilitiesTcl class 
+ * @brief  Definitions and library for woss::WossUtilitiesTcl class 
  *
  * Definitions and library for woss::WossUtilitiesTcl class
  */
@@ -41,7 +41,7 @@
 namespace woss {
  
   /**
-  * \brief WossUtilitiesTcl class has the task of exporting in TCL some WOSS functionality
+  * @brief WossUtilitiesTcl class has the task of exporting in TCL some WOSS functionality
   *
   * Custom WOSS methods should be exported in TCL by inheriting from WossUtilities  
   **/ 
@@ -90,6 +90,6 @@ namespace woss {
   };
 
 }
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
 #endif /* WOSS_UTILITIES_TCL_H */

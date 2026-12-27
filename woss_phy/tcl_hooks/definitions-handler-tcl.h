@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   definitions-handler-tcl.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::DefHandlerTcl class
+ * @brief Provides the interface for woss::DefHandlerTcl class
  *
  * Provides the interface for the woss::DefHandlerTcl class
  */
@@ -40,7 +40,7 @@
 namespace woss {
 
   /**
-  * \brief Class for managing dynamic instantiation of foundation classes
+  * @brief Class for managing dynamic instantiation of foundation classes
   *
   */
   
@@ -88,12 +88,13 @@ namespace woss {
     
     protected:
 
+    /** Debug flag (Tcl debug) **/
     double debug;
 
   };
 
 }
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 	
 #endif /* WOSS_DEF_HANDLER_TCL_H */ 

@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::Woss and woss::WossResReader class
+ * @brief Provides the implementation of woss::Woss and woss::WossResReader class
  *
  * Provides the implementation of the woss::Woss and woss::WossResReader classes
  */

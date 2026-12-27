@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   bathymetry-gebco-db-creator-tcl.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::BathyGebcoDbCreatorTcl class
+ * @brief Provides the implementation of woss::BathyGebcoDbCreatorTcl class
  *
  * Provides the implementation of the woss::BathyGebcoDbCreatorTcl class
  */
@@ -51,7 +51,9 @@ public:
 
 
 BathyGebcoDbCreatorTcl::BathyGebcoDbCreatorTcl()
-: BathyGebcoDbCreator()
+: BathyGebcoDbCreator(),
+  debug_(0.0),
+  woss_db_debug_(0.0)
 {
   bind("debug", &debug_);
   bind("woss_db_debug", &woss_db_debug_);

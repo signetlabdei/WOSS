@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss-controller.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::WossController class
+ * @brief Provides the interface for woss::WossController class
  *
  * Provides the interface for the woss::WossController class
  */
@@ -46,7 +46,7 @@
 namespace woss {
 
   /**
-  * \brief Class for managing all WOSS classes involved
+  * @brief Class for managing all WOSS classes involved
   *
   * woss::WossController is a class that sets all needed connections between primary WOSS classes.
   * It should be used with woss::Singleton for safety reasons. ( e.g. woss::Singleton\<woss::WossController\> )
@@ -146,7 +146,7 @@ namespace woss {
     /**
     * Configures the debug flag
     * 
-    * @param ptr a const reference to a std::shared_ptr to a WossManager instance
+    * @param flag boolean flag
     * @returns a reference to <i>*this</i>
     */
     WossController& setDebug( bool flag) { debug = flag; return *this; }
@@ -281,7 +281,7 @@ namespace woss {
   };
 
   /**
-  * \brief Singleton implementation of WossController class
+  * @brief Singleton implementation of WossController class
   *
   * Singleton implementation of WossController class
   */

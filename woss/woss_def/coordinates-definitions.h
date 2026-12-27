@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   coordinates-definitions.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for the woss::Coord and woss::CoordZ classes
+ * @brief Provides the interface for the woss::Coord and woss::CoordZ classes
  *
  * Provides the interface for the woss::Coord and woss::CoordZ classes
  */
@@ -90,7 +90,7 @@ namespace woss {
   static constexpr inline double COORD_NOT_SET_VALUE = -2000.0;
 
   /**
-  * \brief Coordinates (lat, long) class definitions and functions library
+  * @brief Coordinates (lat, long) class definitions and functions library
   *
   * Coord class stores a double <b>decimal degree</b> latitude and double <b>decimal degree</b> longitude. 
   * It has a reach library for Marsden coordinates, distance, bearing and arithmetic calculations.
@@ -202,6 +202,7 @@ namespace woss {
     * Gets calculates great-circle distances between the two points – that is, 
     * the shortest distance over the earth’s surface – using the ‘Haversine’ formula
     * @param destination <b>valid</b> destination Coord instance 
+    * @param depth depth measured in <i>meters</i>
     * @return distance measured in <i>meters</i>
     **/
     constexpr double getGreatCircleDistance( const Coord& destination, double depth = 0 ) const ;
@@ -231,7 +232,7 @@ namespace woss {
     /**
     * Gets destination Cood given easting and northing in UTM - WGS84 coordinates
     * @param easting <b>valid</b> easting relative to central UTM zone meridian
-    * @param end_coord <b>valid</b> northing
+    * @param northing <b>valid</b> northing
     * @param utm_zone_number <b>valid</b>zone number
     * @param utm_zone_char <b>valid</b>zone character
     * @return a new Coord instance containing the destination coordinates
@@ -377,7 +378,7 @@ namespace woss {
 
 
   /**
-  * \brief 3D-Coordinates (lat, long, depth) class definitions and functions library
+  * @brief 3D-Coordinates (lat, long, depth) class definitions and functions library
   *
   * CoordZ class inherit from Coord, adding a depth value
   **/
@@ -388,7 +389,7 @@ namespace woss {
     static constexpr double COORDZ_MIN_DEPTH = 0.0; ///< Minimum valid depth
 
     /**
-    * \brief Spheroid model to use
+    * @brief Spheroid model to use
     * 
     * Spheroid model to use: perfect sphere (CoordZSpheroidType::COORDZ_SPHERE), 
     * Geodetic Reference System 1980 (COORDZ_GRS80), 
@@ -402,7 +403,7 @@ namespace woss {
     };
 
     /**
-    * \brief Class that represents cartesian coordinates
+    * @brief Class that represents cartesian coordinates
     * 
     * Class that represents cartesian coordinates
     */
@@ -499,28 +500,28 @@ namespace woss {
 
     /**
     * Gets cartesian x coordinate
-    * @param type Earh Model type
+    * @param type Earth Model type
     * @return x in <i>meters</i>
     **/
     constexpr CartCoords getCartCoords(CoordZSpheroidType type = CoordZSpheroidType::COORDZ_SPHERE) const;
 
     /**
     * Gets cartesian x coordinate
-    * @param type Earh Model type
+    * @param type Earth Model type
     * @return x in <i>meters</i>
     **/
     constexpr double getCartX(CoordZSpheroidType type = CoordZSpheroidType::COORDZ_SPHERE) const;
 
     /**
     * Gets cartesian y coordinate
-    * @param type Earh Model type
+    * @param type Earth Model type
     * @return y in <i>meters</i>
     **/
     constexpr double getCartY(CoordZSpheroidType type = CoordZSpheroidType::COORDZ_SPHERE) const;
 
     /**
     * Gets cartesian z coordinate
-    * @param type Earh Model type
+    * @param type Earth Model type
     * @return z in <i>meters</i>
     **/
     constexpr double getCartZ(CoordZSpheroidType type = CoordZSpheroidType::COORDZ_SPHERE) const;
@@ -546,6 +547,7 @@ namespace woss {
     /**
     * Gets the distance from cartesian coordinates approximations
     * @param coords a const reference to a valid CoordZ object
+    * @param type Earth Model type
     * @return distance in <i>meters</i>
     **/
     constexpr double getCartDistance( const CoordZ& coords, CoordZSpheroidType type = CoordZSpheroidType::COORDZ_SPHERE ) const;
@@ -617,14 +619,14 @@ namespace woss {
 
     /**
     * Assignment operator
-    * @param copy const reference to a CoordZ object to be copied
+    * @param coordz const reference to a CoordZ object to be copied
     * @return CoordZ reference to <i>this</i>
     **/
     constexpr CoordZ& operator=( const CoordZ& coordz ) = default;
 
     /**
     * Move assignment operator
-    * @param copy rvalue reference to a CoordZ object to be moved
+    * @param coordz rvalue reference to a CoordZ object to be moved
     * @return CoordZ reference to <i>this</i>
     **/
     constexpr CoordZ& operator=( CoordZ&& coordz ) = default;
@@ -773,7 +775,7 @@ namespace woss {
 
 
   /**
-  * \brief Function object for partial ordering of coordinates
+  * @brief Function object for partial ordering of coordinates
   * 
   * Function object class for partial ordering of two coordinates instances based on great circle distance.
   * The user class has to provide a <i>static</i> method called <b>getSpaceSampling()</b>
@@ -788,8 +790,8 @@ namespace woss {
     * Function that compares to T instances. If CompUser::getSpaceSampling() is valid (>=0)
     * two valid T are considered equivalent if their great circle distance is less or equal 
     * to the space sampling value 
-    * @param tx const reference to a valid T object
-    * @param rx const reference to a valid T object
+    * @param x const reference to the first T instance
+    * @param y const reference to the second T instance
     * @returns <i>true</i> if x less than y, <i>false</i> otherwise
     **/
     bool operator()( const T& x, const T& y ) const {
@@ -804,7 +806,7 @@ namespace woss {
   
   
     /**
-  * \brief Partial specialization for partial ordering of CoordZ coordinates
+  * @brief Partial specialization for partial ordering of CoordZ coordinates
   * 
   * Function object class for partial ordering of two CoordZ instances based on cartesian distance.
   * The user class has to provide a <i>static</i> method called <b>getSpaceSampling()</b>
@@ -819,8 +821,8 @@ namespace woss {
     * Function that compares to woss::CoordZ instances. If CompUser::getSpaceSampling() is valid (>=0)
     * two valid CoordZ are considered equivalent if their cartesian distance is less or equal 
     * to the space sampling value 
-    * @param tx const reference to a valid CoordZ object
-    * @param rx const reference to a valid CoordZ object
+    * @param x const reference to a valid CoordZ object
+    * @param y const reference to a valid CoordZ object
     * @returns <i>true</i> if x less than y, <i>false</i> otherwise
     **/
     bool operator()( const CoordZ& x, const CoordZ& y ) const {
@@ -915,8 +917,13 @@ namespace woss {
   
     ret_long = std::fmod((ret_long + 540.0), 360.0) - 180.0;
   
-    if (ret_lat > 90.0) 
+    if (ret_lat > 90.0) {
+      // Reflecting the latitude past the pole also reverses the direction of travel:
+      // the longitude must shift by 180 deg as well.
       ret_lat -= 180.0;
+      ret_long += 180.0;
+      ret_long = std::fmod((ret_long + 540.0), 360.0) - 180.0;
+    }
   
     return( Coord(ret_lat, ret_long) );
   }
@@ -1266,10 +1273,10 @@ namespace woss {
   }
 
 
-  inline std::ostream& operator<<(std::ostream& os, const Coord& x) {
-    os << "Latitude = " << x.latitude << "; Longitude = " << x.longitude
-       << "; Marsden square = " << x.marsden_square
-       << "; Marsden One Degree square = " << x.marsden_one_degree;
+  inline std::ostream& operator<<(std::ostream& os, const Coord& instance) {
+    os << "Latitude = " << instance.latitude << "; Longitude = " << instance.longitude
+       << "; Marsden square = " << instance.marsden_square
+       << "; Marsden One Degree square = " << instance.marsden_one_degree;
     return os;
   }
 

@@ -6,6 +6,7 @@
 *~
 .vscode*
 ***/build
+***build*/
 ***/Testing
 ***/Makefile.in
 ***/aclocal.m4
@@ -41,6 +42,5 @@
 ***/doc/html
 ***/doc/latex
 ***/woss_phy/woss-phy-embeddedtcl.cc
-***/woss/WossWOADbCreator
-***/woss/WossDeck41DbCreator
 ***/tests/*bin
+**/*bh_test_out*

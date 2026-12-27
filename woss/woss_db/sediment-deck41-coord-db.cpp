@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   sediment-deck41-coord-db.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::SedimDeck41CoordDb class
+ * @brief Provides the implementation of woss::SedimDeck41CoordDb class
  *
  * Provides the implementation of the woss::SedimDeck41CoordDb class
  */
@@ -92,7 +92,11 @@ std::pair< int, int > SedimDeck41CoordDb::getSedimIndexes( const Coord& coordina
     std::cout << "SedimDeck41CoordDb::getSedimIndexes() input coord = " << coordinates << std::endl
               << "SedimDeck41CoordDb::getSedimIndexes() curr_lat = " << curr_lat << "; curr_lon = " << curr_lon << std::endl;
 
-  double quantized_latitude = abs( (curr_lat - DECK41_V2_SEDIM_START_LAT) / DECK41_V2_SEDIM_SPACING ); 
+  // std::abs is REQUIRED: unqualified abs() resolves to ::abs(int) in this TU
+  // (truncating q before the fraction check), while the DECK41 V2 creator
+  // resolves std::abs(double) — the shipped V2 files follow the creator's
+  // nearest-cell rounding and the reader must match it.
+  double quantized_latitude = std::abs( (curr_lat - DECK41_V2_SEDIM_START_LAT) / DECK41_V2_SEDIM_SPACING ); 
   if ( quantized_latitude - floor(quantized_latitude)  >= 0.5 ) 
     quantized_latitude = ceil(quantized_latitude); 
   else 
@@ -100,7 +104,7 @@ std::pair< int, int > SedimDeck41CoordDb::getSedimIndexes( const Coord& coordina
 
   assert(quantized_latitude >= 0 && quantized_latitude <= DECK41_V2_SEDIM_NLAT);
 
-  double quantized_longitude = abs( (curr_lon - DECK41_V2_SEDIM_START_LON) / DECK41_V2_SEDIM_SPACING ); 
+  double quantized_longitude = std::abs( (curr_lon - DECK41_V2_SEDIM_START_LON) / DECK41_V2_SEDIM_SPACING ); 
   if ( quantized_longitude - floor(quantized_longitude)  >= 0.5 ) 
     quantized_longitude = ceil(quantized_longitude);
   else 

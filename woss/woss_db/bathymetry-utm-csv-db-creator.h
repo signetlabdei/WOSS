@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -21,10 +21,10 @@
 
 
 /**
- * @file   bathymetry-umt-csv-db-creator.h
+ * @file   bathymetry-utm-csv-db-creator.h
  * @author Alberto Signori, Federico Guerra
  * 
- * \brief Provides the interface for woss::BathyUtmCsvDbCreator class
+ * @brief Provides the interface for woss::BathyUtmCsvDbCreator class
  *
  * Provides the interface for the woss::BathyUtmCsvDbCreator class
  */
@@ -40,7 +40,7 @@
 namespace woss {
 
   /**
-  * \brief WossDbCreator for the UMT CSV bathymetry database
+  * @brief WossDbCreator for the UMT CSV bathymetry database
   *
   * Specialization of WossDbCreator for the UMT CSV bathymetry database.
   * 
@@ -93,7 +93,7 @@ namespace woss {
     * 
     * @return the char separator
     **/
-    const char getCSVSeparator() const { return separator; }
+    char getCSVSeparator() const { return separator; }
     
   /**
     * Sets db resolution, in meters

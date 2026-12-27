@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -25,7 +25,7 @@
  * @file   woss-db-creator.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::WossDbCreator class
+ * @brief Provides the interface for woss::WossDbCreator class
  *
  * Provides the interface for the woss::WossDbCreator class
  */
@@ -42,7 +42,7 @@
 namespace woss {
 
   /**
-  * \brief Abstract class that provides the interface of database creator ( Factory object )
+  * @brief Abstract class that provides the interface of database creator ( Factory object )
   *
   * WossDbCreator is the prototype of any database creator included in WOSS.
   * It has the tasks of creating and initializing a specific database object, thus abstracting the caller from specific implementation parameters, 

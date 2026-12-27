@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   time-definitions.cpp
  * @author Federico Guerra
  *
- * \brief  Implementation of woss::Time class 
+ * @brief  Implementation of woss::Time class 
  *
  * Implementation of woss::Time class 
  */
@@ -47,7 +47,7 @@ Time::Time()
     raw_time(TIME_NOT_SET_VALUE)
 { 
   time( &raw_time );
-  timeinfo = *( localtime( &raw_time ) );
+  localtime_r( &raw_time, &timeinfo );
 }
 
 
@@ -57,7 +57,7 @@ Time::Time(int d, int mth, int y, int h, int m, int s)
 { 
   assert( d >= 1 && d <= 31 );
   assert( mth >= 1 && mth <= 12 );
-  assert( y > 1900 );
+  assert( y >= 1900 );
   assert( h >= 0 && h <= 23 );
   assert( m >= 0 && m <= 59 );
   assert( s >= 0 && s <= 59 );
@@ -68,7 +68,7 @@ Time::Time(int d, int mth, int y, int h, int m, int s)
 //                << std::endl; 
   
   time( &raw_time );
-  timeinfo = *( localtime( &raw_time ) );
+  localtime_r( &raw_time, &timeinfo );
  
   timeinfo.tm_mon = mth - 1;
   timeinfo.tm_mday = d;
@@ -87,7 +87,11 @@ Time::Time(int d, int mth, int y, int h, int m, int s)
 }
 
 
-Time::Time(struct tm* time) {
+Time::Time(struct tm* time) 
+  : timeinfo(),
+    raw_time(TIME_NOT_SET_VALUE)
+{ 
+  assert( time != nullptr );
   timeinfo = *time;
   raw_time = mktime(&timeinfo);
 }
@@ -95,7 +99,7 @@ Time::Time(struct tm* time) {
 
 Time& woss::operator+=( Time& left, time_t right ) {
   time_t sum_time = mktime( &left.timeinfo ) + right;
-  left.timeinfo = *( localtime( &sum_time ) );
+  localtime_r( &sum_time, &left.timeinfo );
   left.raw_time = mktime(&(left.timeinfo));
   return left;
 }
@@ -103,7 +107,7 @@ Time& woss::operator+=( Time& left, time_t right ) {
 
 Time& woss::operator-=( Time& left, time_t right ) {
   time_t diff_time = mktime( &left.timeinfo ) - right;
-  left.timeinfo = *( localtime( &diff_time ) );
+  localtime_r( &diff_time, &left.timeinfo );
   left.raw_time = mktime(&(left.timeinfo));
   return left;
 }

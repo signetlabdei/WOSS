@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   pressure-definitions.h
  * @author Federico Guerra
  *
- * \brief  Definitions and library for woss::Pressure class 
+ * @brief  Definitions and library for woss::Pressure class 
  *
  * Definitions and library for complex pressure
  */
@@ -43,7 +43,7 @@ namespace woss {
   class TimeArr;
 
   /**
-  * \brief Complex attenuated pressure class
+  * @brief Complex attenuated pressure class
   *
   * The Pressure class stores a complex\<double\> acoustic pressure value for attenuation purposes. Pressure values are adimensional:
   * complex pressure represented has to be considered in conjunction with transmitted pressure.
@@ -319,7 +319,7 @@ namespace woss {
 
     /**
     * Gets the acoustic attenuation (in db re uPa / m ) given by Thorp absorption process incurred at given frequency
-    * @param freq frequency in <i>hertz</i>
+    * @param frequency frequency in <i>hertz</i>
     * @return attenuation in <i>db re uPa / m</i>
     **/ 
     constexpr double getThorpAtt( double frequency ) const;

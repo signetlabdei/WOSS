@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -21,10 +21,10 @@
 
 
 /**
- * @file   woss-controller.h
+ * @file   woss-controller-tcl.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::WossController class
+ * @brief Provides the interface for woss::WossController class
  *
  * Provides the interface for the woss::WossController class
  */
@@ -42,7 +42,7 @@
 namespace woss {
 
   /**
-  * \brief Tcl hooks class for SWossController
+  * @brief Tcl hooks class for SWossController
   *
   * Tcl hooks class for WossControllerTcl
   */
@@ -98,12 +98,13 @@ namespace woss {
     
     protected:
       
+    /** Debug flag (Tcl debug) **/
     double debug;
     
   };
 
 }
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
 #endif /* WOSS_CONTROLLER_TCL_H */

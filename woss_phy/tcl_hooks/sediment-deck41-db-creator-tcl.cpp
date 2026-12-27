@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   sediment-deck41-db-creator-tcl.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::SedimDeck41DbCreatorTcl class
+ * @brief Provides the implementation of woss::SedimDeck41DbCreatorTcl class
  *
  * Provides the implementation of the woss::SedimDeck41DbCreatorTcl class
  */
@@ -48,7 +48,9 @@ public:
 
 
 SedimDeck41DbCreatorTcl::SedimDeck41DbCreatorTcl()
-: SedimDeck41DbCreator()
+: SedimDeck41DbCreator(),
+  debug_(0.0),
+  woss_db_debug_(0.0)
 {
   bind("debug", &debug_);
   bind("woss_db_debug", &woss_db_debug_);
@@ -104,7 +106,7 @@ int SedimDeck41DbCreatorTcl::command(int argc, const char*const* argv) {
 
       return TCL_OK;
 #else
-      std::cerr << "setDeck41DbTypeV2 can't be executed. NETCDF4 support was not enabled!" 
+      std::cerr << "setDeck41DbTypeV1 can't be executed. NETCDF4 support was not enabled!" 
                 << std::endl;
 
       return TCL_ERROR;

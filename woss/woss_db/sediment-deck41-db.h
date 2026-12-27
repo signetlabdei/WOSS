@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   sediment-deck41-db.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::SedimDeck41Db class
+ * @brief Provides the interface for woss::SedimDeck41Db class
  *
  * Provides the interface for the woss::SedimDeck41Db class
  */
@@ -67,7 +67,7 @@ namespace woss {
 
 
   /**
-  * \brief WossDb for NetCDF DECK41 Sediment database
+  * @brief WossDb for NetCDF DECK41 Sediment database
   *
   * SedimDeck41Db implements WossDb and WossSedimentDb for NetCDF DECK41 Sediment database. It provides logic to handle the three custom made 
   * databases: coordinates, marsden square and marsden coordinates. 
@@ -108,7 +108,7 @@ namespace woss {
     /**
     * Inserts the given woss::Sediment value in the database for given coordinates
     * @param coordinates const reference to a valid Coord object
-    * @param bathymetry_value const Reference to Sediment value to be inserted
+    * @param sediment_value const Reference to Sediment value to be inserted
     * @returns <i>true</i> if method was successful, <i>false</i> otherwise
     **/
     virtual bool insertValue( const Coord& coordinates, const Sediment& sediment_value ) override;
@@ -118,7 +118,7 @@ namespace woss {
     * Returns a pointer to a heap-based Sediment for given coordinates and depth, 
     * if present in any of the three databases.
     * <b>User is responsible of pointer's ownership</b>
-    * @param coords const reference to a valid CoordZ object
+    * @param coordz valid coordinate
     * @return a std::unique_ptr to a <i>valid</i> Sediment if coordinates are found, <i>not valid</i> otherwise
     **/
     virtual std::unique_ptr<Sediment> getValue( const CoordZ& coordz ) const override;

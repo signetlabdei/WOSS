@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   res-time-arr-txt-db-creator.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::ResTimeArrTxtDbCreator class
+ * @brief Provides the interface for woss::ResTimeArrTxtDbCreator class
  *
  * Provides the interface for the woss::ResTimeArrTxtDbCreator class
  */
@@ -42,7 +42,7 @@ namespace woss {
   
     
   /**
-  * \brief DbCreator for textual TimeArr database
+  * @brief DbCreator for textual TimeArr database
   *
   * ResTimeArrTxtDbCreator implements WossDbCreator for textual TimeArr database
   **/

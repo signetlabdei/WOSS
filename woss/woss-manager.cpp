@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,13 +23,14 @@
  * @file   woss-manager.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::WossManager, woss::WossManagerResDb and woss::WossManagerResDbMT classes
+ * @brief Provides the implementation of woss::WossManager, woss::WossManagerResDb and woss::WossManagerResDbMT classes
  *
  * Provides the implementation of woss::WossManager, woss::WossManagerResDb and woss::WossManagerResDbMT classes
  */
 
 
 #include <future>
+#include <thread>
 #include <iomanip>
 #include <definitions-handler.h>
 #include "woss-manager.h"
@@ -44,7 +45,10 @@ const Time WossManager::NO_EVOLUTION_TIME = {1, 1, 1901 , 1, 1, 1};
 
 WossManager::WossManager()
 : woss_creator(nullptr),
-  debug(false)
+  debug(false),
+  is_time_evolution_active(false),
+  is_time_arr_avg(false),
+  is_pressure_avg(false)
 {
 
 }
@@ -60,22 +64,47 @@ std::unique_ptr<TimeArr> WossManager::getWossTimeArr( const CoordZ& tx_coordz, c
 
   auto curr_woss = getWoss( tx_coordz, rx_coordz, start_frequency, end_frequency );
 
-  [[maybe_unused]] bool is_ok = curr_woss->timeEvolve(time_value);
-  assert(is_ok);
-  is_ok = curr_woss->run();
-  assert(is_ok);
+  bool has_to_run = curr_woss->timeEvolve(time_value);
+  [[maybe_unused]] bool is_ok = true;
+
+  if ( has_to_run )
+    is_ok = curr_woss->run();
+  assert( is_ok );
   
-  if ( start_frequency == end_frequency ) 
+  if ( start_frequency == end_frequency ) {
+    if ( is_time_arr_avg )
+      return( curr_woss->getAvgTimeArr( start_frequency, tx_coordz.getDepth() ) );
     return( curr_woss->getTimeArr( start_frequency, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) ) );
+  }
   else {
+    std::unique_ptr<TimeArr> sum = nullptr;
     auto it = curr_woss->freq_lower_bound( start_frequency );
-    auto sum = curr_woss->getTimeArr( *it, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) );
-    it++;
-    
-    for( ; it == curr_woss->freq_lower_bound( end_frequency ); it++ ) {
-      auto curr_time_arr = curr_woss->getTimeArr( *it, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) );
-      *sum += *curr_time_arr;
-      curr_time_arr.reset();
+    const auto it_stop = curr_woss->freq_lower_bound( end_frequency );
+    const bool stop_in_grid = ( it_stop != curr_woss->getFrequencies().end() );
+
+    // Inclusive iteration over [lb(f0), lb(f1)]; when the grid does not reach f1
+    // (it_stop == end()), cover every grid frequency from lb(f0) to the last one.
+    for ( ; ; ++it ) {
+      if ( it == it_stop ) {
+        if ( !stop_in_grid )
+          break;
+      }
+      else if ( it == curr_woss->getFrequencies().end() ) {
+        break;
+      }
+
+      std::unique_ptr<TimeArr> curr_time_arr = nullptr;
+      if ( is_time_arr_avg )
+        curr_time_arr = curr_woss->getAvgTimeArr( *it, tx_coordz.getDepth() );
+      else
+        curr_time_arr = curr_woss->getTimeArr( *it, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) );
+
+      if ( sum == nullptr )
+        sum = std::move( curr_time_arr );
+      else {
+        *sum += *curr_time_arr;
+        curr_time_arr.reset();
+      }
     }
     return sum;
   }
@@ -115,22 +144,47 @@ std::unique_ptr<Pressure> WossManager::getWossPressure( const CoordZ& tx_coordz,
 
   auto curr_woss = getWoss( tx_coordz, rx_coordz, start_frequency, end_frequency );
   
-  [[maybe_unused]] bool is_ok = curr_woss->timeEvolve(time_value);
-  assert(is_ok);
-  is_ok = curr_woss->run();
-  assert(is_ok);
-  
-  if ( start_frequency == end_frequency ) 
-    return( curr_woss->getPressure( start_frequency, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) ) );
-  else {
-    auto it = curr_woss->freq_lower_bound( start_frequency );
-    auto sum_avg = curr_woss->getAvgPressure( *it, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) );
-    it++;
+  bool has_to_run = curr_woss->timeEvolve(time_value);
+  [[maybe_unused]] bool is_ok = true;
 
-    for( ; it == curr_woss->freq_lower_bound( end_frequency ); it++ ) {
-      auto curr_press = curr_woss->getAvgPressure( *it, tx_coordz.getDepth() );
-      *sum_avg += *curr_press;
-      curr_press.reset();
+  if ( has_to_run )
+    is_ok = curr_woss->run();
+  assert( is_ok );
+  
+  if ( start_frequency == end_frequency ) {
+    if ( is_pressure_avg )
+      return( curr_woss->getAvgPressure( start_frequency, tx_coordz.getDepth() ) );
+    return( curr_woss->getPressure( start_frequency, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) ) );
+  }
+  else {
+    std::unique_ptr<Pressure> sum_avg = nullptr;
+    auto it = curr_woss->freq_lower_bound( start_frequency );
+    const auto it_stop = curr_woss->freq_lower_bound( end_frequency );
+    const bool stop_in_grid = ( it_stop != curr_woss->getFrequencies().end() );
+
+    // Inclusive iteration over [lb(f0), lb(f1)]; when the grid does not reach f1
+    // (it_stop == end()), cover every grid frequency from lb(f0) to the last one.
+    for ( ; ; ++it ) {
+      if ( it == it_stop ) {
+        if ( !stop_in_grid )
+          break;
+      }
+      else if ( it == curr_woss->getFrequencies().end() ) {
+        break;
+      }
+
+      std::unique_ptr<Pressure> curr_press = nullptr;
+      if ( is_pressure_avg )
+        curr_press = curr_woss->getAvgPressure( *it, tx_coordz.getDepth() );
+      else
+        curr_press = curr_woss->getPressure( *it, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) );
+
+      if ( sum_avg == nullptr )
+        sum_avg = std::move( curr_press );
+      else {
+        *sum_avg += *curr_press;
+        curr_press.reset();
+      }
     }
     return sum_avg;
   }
@@ -183,7 +237,7 @@ PressureVector WossManager::getWossPressure( const CoordZPairVect& coordinates, 
         std::cout << "WossManager::getWossPressure() time value in seconds = " << time_value
                   << "; start sime time = " << sim_time.start_time << "; computed time = " << time << std::endl;
 
-      ret_value.emplace_back( getWossPressure( it.first, it.second, start_frequency, end_frequency, time_value ) );
+      ret_value.emplace_back( getWossPressure( it.first, it.second, start_frequency, end_frequency, time ) );
     }
     else {
       std::cout << "WossManager::getWossPressure() WARNING, invalid start time for tx = " << it.first << "; rx = " 
@@ -219,7 +273,7 @@ TimeArrVector WossManager::getWossTimeArr( const CoordZPairVect& coordinates, do
         std::cout << "WossManager::getWossTimeArr() time value in seconds = " << time_value
                   << "; start sime time = " << sim_time.start_time << "; computed time = " << time << std::endl;
 
-      ret_value.emplace_back( getWossTimeArr( it.first, it.second, start_frequency, end_frequency, time_value ) );
+      ret_value.emplace_back( getWossTimeArr( it.first, it.second, start_frequency, end_frequency, time ) );
     }
     else {
       std::cout << "WossManager::getWossTimeArr() WARNING, invalid start time for tx = " << it.first << "; rx = " 
@@ -302,8 +356,26 @@ std::unique_ptr<TimeArr> WossManagerResDb::getWossTimeArr( const CoordZ& tx_coor
     is_ok = curr_woss->run();
   assert(is_ok);
   
-  for( auto it = curr_woss->freq_lower_bound( start_frequency ); it == curr_woss->freq_lower_bound( end_frequency ); it++ ) {
-    auto curr_time_arr = curr_woss->getTimeArr( *it, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) ) ; 
+  auto it = curr_woss->freq_lower_bound( start_frequency );
+  const auto it_stop = curr_woss->freq_lower_bound( end_frequency );
+  const bool stop_in_grid = ( it_stop != curr_woss->getFrequencies().end() );
+
+  // Inclusive iteration over [lb(f0), lb(f1)]; when the grid does not reach f1
+  // (it_stop == end()), cover every grid frequency from lb(f0) to the last one.
+  for ( ; ; ++it ) {
+    if ( it == it_stop ) {
+      if ( !stop_in_grid )
+        break;
+    }
+    else if ( it == curr_woss->getFrequencies().end() ) {
+      break;
+    }
+
+    std::unique_ptr<TimeArr> curr_time_arr = nullptr;
+    if ( is_time_arr_avg )
+      curr_time_arr = curr_woss->getAvgTimeArr( *it, tx_coordz.getDepth() );
+    else
+      curr_time_arr = curr_woss->getTimeArr( *it, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) );
 
     assert(curr_time_arr != nullptr);
 
@@ -373,8 +445,26 @@ std::unique_ptr<Pressure> WossManagerResDb::getWossPressure( const CoordZ& tx_co
     is_ok = curr_woss->run();
   assert(is_ok);
   
-  for( auto it = curr_woss->freq_lower_bound( start_frequency ); it == curr_woss->freq_lower_bound( end_frequency ); it++ ) {
-    auto curr_press = curr_woss->getAvgPressure( *it, tx_coordz.getDepth() ) ; 
+  auto it = curr_woss->freq_lower_bound( start_frequency );
+  const auto it_stop = curr_woss->freq_lower_bound( end_frequency );
+  const bool stop_in_grid = ( it_stop != curr_woss->getFrequencies().end() );
+
+  // Inclusive iteration over [lb(f0), lb(f1)]; when the grid does not reach f1
+  // (it_stop == end()), cover every grid frequency from lb(f0) to the last one.
+  for ( ; ; ++it ) {
+    if ( it == it_stop ) {
+      if ( !stop_in_grid )
+        break;
+    }
+    else if ( it == curr_woss->getFrequencies().end() ) {
+      break;
+    }
+
+    std::unique_ptr<Pressure> curr_press = nullptr;
+    if ( is_pressure_avg )
+      curr_press = curr_woss->getAvgPressure( *it, tx_coordz.getDepth() );
+    else
+      curr_press = curr_woss->getPressure( *it, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) );
     dbInsertPressure( tx_coordz, rx_coordz, *it, *time, *curr_press );
     *sum_avg += TimeArr(*curr_press);
     curr_press.reset();
@@ -390,7 +480,9 @@ WossManagerResDbMT::WossManagerResDbMT()
   concurrent_threads(0),
   request_mutex(),
   active_woss(),
-  use_thread_pool(false)
+  use_thread_pool(false),
+  thread_pool(),
+  thread_pool_mutex()
 {
   // can be zero!
   max_thread_number = std::thread::hardware_concurrency();
@@ -451,28 +543,43 @@ PressureVector WossManagerResDbMT::getWossPressure( const CoordZPairVect& coordi
     assert( total_thread_ended == total_queries );
   }
   else {
-    ThreadPool pool(concurrent_threads);
+    if ( coordinates.size() == 0 )
+      return replies;
+
+    unsigned int total_thread_created = 0;
+    unsigned int total_thread_ended = 0;
+
+    size_t pool_size = std::min<size_t>( concurrent_threads, coordinates.size() );
+
+    {
+      std::unique_lock<std::mutex> pool_lock( thread_pool_mutex );
+
+      if ( thread_pool == nullptr || thread_pool->getNumThreads() != pool_size )
+        thread_pool = std::make_unique<ThreadPool>( pool_size );
+    }
 
     for (const auto& coord_iter : coordinates) {
+      total_thread_created++;
       futures.emplace_back(
-        pool.submit([this] ( const CoordZ& tx, const CoordZ& rx, double sf, double ef, const Time& tv ) 
-                      { 
-                        return this->getWossPressure(tx, rx, sf, ef, tv);
-                      }, 
-                      coord_iter.first, coord_iter.second, start_frequency, end_frequency, time_value
-                    )
-        );
+        thread_pool->submit( [this, tx = coord_iter.first, rx = coord_iter.second, time_value, start_frequency, end_frequency]() mutable {
+          return this->getWossPressure( tx, rx, start_frequency, end_frequency, time_value );
+        } )
+      );
     }
 
     for (auto& val : futures) {
       replies.emplace_back( val.get() );
+      total_thread_ended++;
     }
     futures.clear();
 
     if (debug)
-      std::cout << "WossManagerResDbMT::getWossPressure() total queries = " << total_queries 
-                << "; total futures = " << replies.size() 
-                << "; concurrent threads = " << concurrent_threads << std::endl;
+      std::cout << "WossManagerResDbMT::getWossPressure() total queries = " << total_queries
+                << "; concurrent threads = " << concurrent_threads << "; total_thread_created = "
+                << total_thread_created << "; total thread ended = "<< total_thread_ended << std::endl;
+
+    assert( total_thread_ended == total_thread_created );
+    assert( total_thread_ended == total_queries );
   }
   return replies;
 }
@@ -505,6 +612,9 @@ PressureVector WossManagerResDbMT::getWossPressure( const CoordZPairVect& coordi
         else {
           std::cout << "WossManagerResDbMT::getWossPressure() WARNING, invalid start time for tx = " << coord_iter->first << "; rx = " 
                     << coord_iter->second << std::endl;
+          auto sentinel_press = SDefHandler::instance().createPressure( Pressure::createNotValid() );
+          futures.emplace_back( std::async( std::launch::deferred, [press = std::move( sentinel_press )]() mutable { return std::move( press ); } ) );
+          total_thread_created++;
         }
       }
 
@@ -524,36 +634,54 @@ PressureVector WossManagerResDbMT::getWossPressure( const CoordZPairVect& coordi
     assert( total_thread_ended == total_queries );
   }
   else {
-    ThreadPool pool(concurrent_threads);
+    if ( coordinates.size() == 0 )
+      return replies;
+
+    unsigned int total_thread_created = 0;
+    unsigned int total_thread_ended = 0;
+
+    size_t pool_size = std::min<size_t>( concurrent_threads, coordinates.size() );
+
+    {
+      std::unique_lock<std::mutex> pool_lock( thread_pool_mutex );
+
+      if ( thread_pool == nullptr || thread_pool->getNumThreads() != pool_size )
+        thread_pool = std::make_unique<ThreadPool>( pool_size );
+    }
 
     for (const auto& coord_iter : coordinates) {
       SimTime sim_time = getWossCreator()->getSimTime(coord_iter.first, coord_iter.second);
       if ( sim_time.start_time.isValid() ) {
         Time time = sim_time.start_time + (time_t)time_value;
+        total_thread_created++;
         futures.emplace_back(
-          pool.submit([this] ( const CoordZ& tx, const CoordZ& rx, double sf, double ef, const Time& tv ) 
-                        { 
-                          return this->getWossPressure(tx, rx, sf, ef, tv);
-                        }, 
-                        coord_iter.first, coord_iter.second, start_frequency, end_frequency, time
-                     ) 
-          );
+          thread_pool->submit( [this, tx = coord_iter.first, rx = coord_iter.second, time, start_frequency, end_frequency]() mutable {
+            return this->getWossPressure( tx, rx, start_frequency, end_frequency, time );
+          } )
+        );
       }
       else {
-        std::cout << "WossManagerResDbMT::getWossPressure() WARNING, invalid start time for tx = " << coord_iter.first << "; rx = " 
+        std::cout << "WossManagerResDbMT::getWossPressure() WARNING, invalid start time for tx = " << coord_iter.first << "; rx = "
                   << coord_iter.second << std::endl;
+        auto sentinel_press = SDefHandler::instance().createPressure( Pressure::createNotValid() );
+        total_thread_created++;
+        futures.emplace_back( thread_pool->submit( [press = std::move( sentinel_press )]() mutable { return std::move( press ); } ) );
       }
     }
 
     for (auto& val : futures) {
       replies.emplace_back( val.get() );
+      total_thread_ended++;
     }
     futures.clear();
 
     if (debug)
-      std::cout << "WossManagerResDbMT::getWossPressure() total queries = " << total_queries 
-                << "; total futures = " << replies.size() 
-                << "; concurrent threads = " << concurrent_threads << std::endl;
+      std::cout << "WossManagerResDbMT::getWossPressure() total queries = " << total_queries
+                << "; concurrent threads = " << concurrent_threads << "; total_thread_created = "
+                << total_thread_created << "; total thread ended = "<< total_thread_ended << std::endl;
+
+    assert( total_thread_ended == total_thread_created );
+    assert( total_thread_ended == total_queries );
   }
 
   return replies;
@@ -598,28 +726,43 @@ TimeArrVector WossManagerResDbMT::getWossTimeArr( const CoordZPairVect& coordina
     assert( total_thread_ended == total_queries );
   }
   else {
-    ThreadPool pool(concurrent_threads);
+    if ( coordinates.size() == 0 )
+      return replies;
+
+    unsigned int total_thread_created = 0;
+    unsigned int total_thread_ended = 0;
+
+    size_t pool_size = std::min<size_t>( concurrent_threads, coordinates.size() );
+
+    {
+      std::unique_lock<std::mutex> pool_lock( thread_pool_mutex );
+
+      if ( thread_pool == nullptr || thread_pool->getNumThreads() != pool_size )
+        thread_pool = std::make_unique<ThreadPool>( pool_size );
+    }
 
     for (const auto& coord_iter : coordinates) {
+      total_thread_created++;
       futures.emplace_back(
-        pool.submit([this] ( const CoordZ& tx, const CoordZ& rx, double sf, double ef, const Time& tv ) 
-                      { 
-                        return this->getWossTimeArr(tx, rx, sf, ef, tv);
-                      }, 
-                      coord_iter.first, coord_iter.second, start_frequency, end_frequency, time_value
-                    )
-        );
+        thread_pool->submit( [this, tx = coord_iter.first, rx = coord_iter.second, time_value, start_frequency, end_frequency]() mutable {
+          return this->getWossTimeArr( tx, rx, start_frequency, end_frequency, time_value );
+        } )
+      );
     }
 
     for (auto& val : futures) {
       replies.emplace_back( val.get() );
+      total_thread_ended++;
     }
     futures.clear();
 
     if (debug)
-      std::cout << "WossManagerResDbMT::getWossTimeArr() total queries = " << total_queries 
-                << "; total futures = " << replies.size() 
-                << "; concurrent threads = " << concurrent_threads << std::endl;
+      std::cout << "WossManagerResDbMT::getWossTimeArr() total queries = " << total_queries
+                << "; concurrent threads = " << concurrent_threads << "; total_thread_created = "
+                << total_thread_created << "; total thread ended = "<< total_thread_ended << std::endl;
+
+    assert( total_thread_ended == total_thread_created );
+    assert( total_thread_ended == total_queries );
   }
 
   return replies;
@@ -653,6 +796,9 @@ TimeArrVector WossManagerResDbMT::getWossTimeArr( const CoordZPairVect& coordina
         else {
           std::cout << "WossManagerResDbMT::getWossTimeArr() WARNING, invalid start time for tx = " << coord_iter->first << "; rx = " 
                     << coord_iter->second << std::endl;
+          auto sentinel_time_arr = SDefHandler::instance().createTimeArr( TimeArr::createNotValid() );
+          futures.emplace_back( std::async( std::launch::deferred, [time_arr = std::move( sentinel_time_arr )]() mutable { return std::move( time_arr ); } ) );
+          total_thread_created++;
         }
       }
 
@@ -672,36 +818,54 @@ TimeArrVector WossManagerResDbMT::getWossTimeArr( const CoordZPairVect& coordina
     assert( total_thread_ended == total_queries );
   }
   else {
-    ThreadPool pool(concurrent_threads);
+    if ( coordinates.size() == 0 )
+      return replies;
+
+    unsigned int total_thread_created = 0;
+    unsigned int total_thread_ended = 0;
+
+    size_t pool_size = std::min<size_t>( concurrent_threads, coordinates.size() );
+
+    {
+      std::unique_lock<std::mutex> pool_lock( thread_pool_mutex );
+
+      if ( thread_pool == nullptr || thread_pool->getNumThreads() != pool_size )
+        thread_pool = std::make_unique<ThreadPool>( pool_size );
+    }
 
     for (const auto& coord_iter : coordinates) {
       SimTime sim_time = getWossCreator()->getSimTime(coord_iter.first, coord_iter.second);
       if ( sim_time.start_time.isValid() ) {
         Time time = sim_time.start_time + (time_t)time_value;
+        total_thread_created++;
         futures.emplace_back(
-          pool.submit([this] ( const CoordZ& tx, const CoordZ& rx, double sf, double ef, const Time& tv ) 
-                        { 
-                          return this->getWossTimeArr(tx, rx, sf, ef, tv);
-                        }, 
-                        coord_iter.first, coord_iter.second, start_frequency, end_frequency, time
-                     ) 
-          );
+          thread_pool->submit( [this, tx = coord_iter.first, rx = coord_iter.second, time, start_frequency, end_frequency]() mutable {
+            return this->getWossTimeArr( tx, rx, start_frequency, end_frequency, time );
+          } )
+        );
       }
       else {
-        std::cout << "WossManagerResDbMT::getWossTimeArr() WARNING, invalid start time for tx = " << coord_iter.first << "; rx = " 
+        std::cout << "WossManagerResDbMT::getWossTimeArr() WARNING, invalid start time for tx = " << coord_iter.first << "; rx = "
                   << coord_iter.second << std::endl;
+        auto sentinel_time_arr = SDefHandler::instance().createTimeArr( TimeArr::createNotValid() );
+        total_thread_created++;
+        futures.emplace_back( thread_pool->submit( [time_arr = std::move( sentinel_time_arr )]() mutable { return std::move( time_arr ); } ) );
       }
     }
 
     for (auto& val : futures) {
       replies.emplace_back( val.get() );
+      total_thread_ended++;
     }
     futures.clear();
 
     if (debug)
-      std::cout << "WossManagerResDbMT::getWossTimeArr() total queries = " << total_queries 
-                << "; total futures = " << replies.size() 
-                << "; concurrent threads = " << concurrent_threads << std::endl;
+      std::cout << "WossManagerResDbMT::getWossTimeArr() total queries = " << total_queries
+                << "; concurrent threads = " << concurrent_threads << "; total_thread_created = "
+                << total_thread_created << "; total thread ended = "<< total_thread_ended << std::endl;
+
+    assert( total_thread_ended == total_thread_created );
+    assert( total_thread_ended == total_queries );
   }
 
   return replies;
@@ -770,37 +934,79 @@ std::unique_ptr<TimeArr> WossManagerResDbMT::getWossTimeArr( const CoordZ& tx_co
   lock_request.lock();
   auto curr_woss = getWoss( tx_coordz, rx_coordz, start_frequency, end_frequency );
 
-  if ( curr_woss->isRunning() ) {
-    auto it = active_woss.find( curr_woss );
+  std::shared_ptr<ThreadCondSignal> signal = nullptr;
 
-    if ( it != active_woss.end() ) {
+  if ( curr_woss->isRunning() ) {
+    // re-check loop: the entry may be transiently absent while the Woss is
+    // still reported as running; yield and look again instead of proceeding
+    // without waiting.
+    while ( curr_woss->isRunning() ) {
+      auto it = active_woss.find( curr_woss );
+
+      if ( it != active_woss.end() ) {
+        signal = it->second; // copy under request_mutex
+        break;
+      }
+
+      lock_request.unlock();
+      std::this_thread::yield();
+      lock_request.lock();
+    }
+
+    if ( signal != nullptr ) {
       if ( debug ) 
         std::cout << "WossManagerResDbMT::getWossTimeArr() curr Woss is running." 
                   << " Waiting for it to finish..."<< std::endl;
 
-      assert( it->second != nullptr );
-
       lock_request.unlock();
 
       // take unique lock on woss-related mutex
-      std::unique_lock curr_lock(it->second->mutex);
+      std::unique_lock curr_lock(signal->mutex);
 
-      // capture std::shared_ptr<Woss> by reference
-      it->second->condition.wait(curr_lock, [&curr_woss] { return curr_woss->isRunning() == false; });
+      // wait for the running thread to have collected and inserted results
+      signal->condition.wait(curr_lock, [signal] { return signal->finished == true; });
     }
   }
   else {
     bool has_to_run = curr_woss->timeEvolve(time_value);
     [[maybe_unused]] bool is_ok = true;
+    bool claimed = false;
 
     if ( has_to_run ) {
-      active_woss[curr_woss] = std::move( std::make_unique<ThreadCondSignal>() );
+      // claim-or-wait registration: emplace never overwrites an existing entry,
+      // so at most one thread claims (and runs) this Woss.
+      auto res = active_woss.emplace( curr_woss, std::make_shared<ThreadCondSignal>() );
+      signal = res.first->second;
+      claimed = res.second;
     }
-    lock_request.unlock();
+    else {
+      // no evolution due: another thread may have claimed this Woss between
+      // the isRunning() check above and now; adopt its signal if present.
+      auto it = active_woss.find( curr_woss );
 
-    if ( has_to_run ) 
+      if ( it != active_woss.end() )
+        signal = it->second;
+    }
+
+    if ( signal != nullptr && claimed == false ) {
+      // another thread owns the run: wait for its completion
+      lock_request.unlock();
+
+      std::unique_lock curr_lock(signal->mutex);
+
+      signal->condition.wait(curr_lock, [signal] { return signal->finished == true; });
+    }
+    else if ( claimed == true ) {
+      // this thread claimed the Woss: run it
+      lock_request.unlock();
+
       is_ok = curr_woss->run();
-    assert( is_ok );
+      assert( is_ok );
+    }
+    else {
+      // nothing to run and nobody to wait for: just release the lock
+      lock_request.unlock();
+    }
 
     if ( debug ) 
       std::cout << "WossManagerResDbMT::getWossTimeArr() curr Woss was active and has now run." 
@@ -812,8 +1018,26 @@ std::unique_ptr<TimeArr> WossManagerResDbMT::getWossTimeArr( const CoordZ& tx_co
 
   lock_request.lock();
 
-  for( auto it = curr_woss->freq_lower_bound( start_frequency ); it == curr_woss->freq_lower_bound( end_frequency ); ++it ) {
-    auto curr_time_arr = curr_woss->getTimeArr( *it, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) ) ;
+  auto it = curr_woss->freq_lower_bound( start_frequency );
+  const auto it_stop = curr_woss->freq_lower_bound( end_frequency );
+  const bool stop_in_grid = ( it_stop != curr_woss->getFrequencies().end() );
+
+  // Inclusive iteration over [lb(f0), lb(f1)]; when the grid does not reach f1
+  // (it_stop == end()), cover every grid frequency from lb(f0) to the last one.
+  for ( ; ; ++it ) {
+    if ( it == it_stop ) {
+      if ( !stop_in_grid )
+        break;
+    }
+    else if ( it == curr_woss->getFrequencies().end() ) {
+      break;
+    }
+
+    std::unique_ptr<TimeArr> curr_time_arr = nullptr;
+    if ( is_time_arr_avg )
+      curr_time_arr = curr_woss->getAvgTimeArr( *it, tx_coordz.getDepth() );
+    else
+      curr_time_arr = curr_woss->getTimeArr( *it, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) );
     dbInsertTimeArr( tx_coordz, rx_coordz, *it, *time, *curr_time_arr );
     *sum += *curr_time_arr;
     curr_time_arr.reset();
@@ -822,11 +1046,17 @@ std::unique_ptr<TimeArr> WossManagerResDbMT::getWossTimeArr( const CoordZ& tx_co
   if ( debug ) 
     std::cout << "WossManagerResDbMT::getWossTimeArr() TimeArr computed = " << *sum << std::endl;
 
-  auto it = active_woss.find( curr_woss ); 
-  if ( it != active_woss.end() ) {
-    assert( it->second != nullptr );
-    it->second->condition.notify_all();
-    active_woss.erase(it);
+  auto it_woss = active_woss.find( curr_woss ); 
+  if ( it_woss != active_woss.end() ) {
+    assert( it_woss->second != nullptr );
+
+    {
+      std::unique_lock signal_lock( it_woss->second->mutex );
+      it_woss->second->finished = true;
+    }
+
+    it_woss->second->condition.notify_all();
+    active_woss.erase(it_woss);
   }
 
   return sum;
@@ -923,36 +1153,79 @@ std::unique_ptr<Pressure> WossManagerResDbMT::getWossPressure( const CoordZ& tx_
   lock_request.lock();
   auto curr_woss = getWoss( tx_coordz, rx_coordz, start_frequency, end_frequency );
 
-  if ( curr_woss->isRunning() ) {
-    auto it = active_woss.find( curr_woss );
+  std::shared_ptr<ThreadCondSignal> signal = nullptr;
 
-    if ( it != active_woss.end() ) {
+  if ( curr_woss->isRunning() ) {
+    // re-check loop: the entry may be transiently absent while the Woss is
+    // still reported as running; yield and look again instead of proceeding
+    // without waiting.
+    while ( curr_woss->isRunning() ) {
+      auto it = active_woss.find( curr_woss );
+
+      if ( it != active_woss.end() ) {
+        signal = it->second; // copy under request_mutex
+        break;
+      }
+
+      lock_request.unlock();
+      std::this_thread::yield();
+      lock_request.lock();
+    }
+
+    if ( signal != nullptr ) {
       if ( debug ) 
         std::cout << "WossManagerResDbMT::getWossPressure() curr Woss is running." 
                   << " Waiting for it to finish..."<< std::endl;
 
-      assert( it->second != nullptr );
-
       lock_request.unlock();
 
-      std::unique_lock curr_lock(it->second->mutex);
+      // take unique lock on woss-related mutex
+      std::unique_lock curr_lock(signal->mutex);
 
-      // capture std::shared_ptr<Woss> by reference
-      it->second->condition.wait(curr_lock, [&curr_woss] { return curr_woss->isRunning() == false; });
+      // wait for the running thread to have collected and inserted results
+      signal->condition.wait(curr_lock, [signal] { return signal->finished == true; });
     }
   }
   else {
     bool has_to_run = curr_woss->timeEvolve(time_value);
     [[maybe_unused]] bool is_ok = true;
+    bool claimed = false;
 
     if ( has_to_run ) {
-      active_woss[curr_woss] = std::move( std::make_unique<ThreadCondSignal>() );
+      // claim-or-wait registration: emplace never overwrites an existing entry,
+      // so at most one thread claims (and runs) this Woss.
+      auto res = active_woss.emplace( curr_woss, std::make_shared<ThreadCondSignal>() );
+      signal = res.first->second;
+      claimed = res.second;
     }
-    lock_request.unlock();
+    else {
+      // no evolution due: another thread may have claimed this Woss between
+      // the isRunning() check above and now; adopt its signal if present.
+      auto it = active_woss.find( curr_woss );
 
-    if ( has_to_run ) 
+      if ( it != active_woss.end() )
+        signal = it->second;
+    }
+
+    if ( signal != nullptr && claimed == false ) {
+      // another thread owns the run: wait for its completion
+      lock_request.unlock();
+
+      std::unique_lock curr_lock(signal->mutex);
+
+      signal->condition.wait(curr_lock, [signal] { return signal->finished == true; });
+    }
+    else if ( claimed == true ) {
+      // this thread claimed the Woss: run it
+      lock_request.unlock();
+
       is_ok = curr_woss->run();
-    assert( is_ok );
+      assert( is_ok );
+    }
+    else {
+      // nothing to run and nobody to wait for: just release the lock
+      lock_request.unlock();
+    }
 
     if ( debug )
       std::cout << "WossManagerResDbMT::getWossPressure() curr Woss was active and has now run." 
@@ -964,18 +1237,42 @@ std::unique_ptr<Pressure> WossManagerResDbMT::getWossPressure( const CoordZ& tx_
 
   lock_request.lock();
 
-  for( auto it = curr_woss->freq_lower_bound( start_frequency ); it == curr_woss->freq_lower_bound( end_frequency ); it++ ) {
-    auto curr_press = curr_woss->getAvgPressure( *it, tx_coordz.getDepth() ) ; 
+  auto it = curr_woss->freq_lower_bound( start_frequency );
+  const auto it_stop = curr_woss->freq_lower_bound( end_frequency );
+  const bool stop_in_grid = ( it_stop != curr_woss->getFrequencies().end() );
+
+  // Inclusive iteration over [lb(f0), lb(f1)]; when the grid does not reach f1
+  // (it_stop == end()), cover every grid frequency from lb(f0) to the last one.
+  for ( ; ; ++it ) {
+    if ( it == it_stop ) {
+      if ( !stop_in_grid )
+        break;
+    }
+    else if ( it == curr_woss->getFrequencies().end() ) {
+      break;
+    }
+
+    std::unique_ptr<Pressure> curr_press = nullptr;
+    if ( is_pressure_avg )
+      curr_press = curr_woss->getAvgPressure( *it, tx_coordz.getDepth() );
+    else
+      curr_press = curr_woss->getPressure( *it, tx_coordz.getDepth(), rx_coordz.getDepth(), tx_coordz.getGreatCircleDistance( rx_coordz ) );
     dbInsertPressure( tx_coordz, rx_coordz, *it, *time, *curr_press );
     *sum_avg += TimeArr(*curr_press);
     curr_press.reset();
   }
 
-  auto it = active_woss.find( curr_woss );
-  if ( it != active_woss.end() ) {
-    assert( it->second != nullptr );
-    it->second->condition.notify_all();
-    active_woss.erase(it);
+  auto it_woss = active_woss.find( curr_woss );
+  if ( it_woss != active_woss.end() ) {
+    assert( it_woss->second != nullptr );
+
+    {
+      std::unique_lock signal_lock( it_woss->second->mutex );
+      it_woss->second->finished = true;
+    }
+
+    it_woss->second->condition.notify_all();
+    active_woss.erase(it_woss);
   }
 
   auto ret_value = SDefHandler::instance().createPressure( *sum_avg );

@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -77,7 +77,7 @@ woss-phy-embeddedtcl.cc: Makefile $(TCL_FILES)
 
 endif
 
-EXTRA_DIST = ./tcl_hooks/altimetry-definitions-tcl.cpp ./tcl_hooks/altimetry-definitions-tcl.h \
+EXTRA_DIST = CMakeLists.txt ./tcl_hooks/altimetry-definitions-tcl.cpp ./tcl_hooks/altimetry-definitions-tcl.h \
              ./tcl_hooks/bathymetry-gebco-db-creator-tcl.cpp ./tcl_hooks/bathymetry-gebco-db-creator-tcl.h \
              ./tcl_hooks/bathymetry-utm-csv-db-creator-tcl.cpp ./tcl_hooks/bathymetry-utm-csv-db-creator-tcl.h \
              ./tcl_hooks/bellhop-creator-tcl.cpp ./tcl_hooks/bellhop-creator-tcl.h \

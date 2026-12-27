@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   bathymetry-gebco-db-creator.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::BathyGebcoDbCreator class
+ * @brief Provides the interface for woss::BathyGebcoDbCreator class
  *
  * Provides the interface for the woss::BathyGebcoDbCreator class
  */
@@ -43,7 +43,7 @@
 namespace woss {
 
   /**
-  * \brief WossDbCreator for the GEBCO bathymetry database
+  * @brief WossDbCreator for the GEBCO bathymetry database
   *
   * Specialization of WossDbCreator for the GEBCO bathymetry database.
   * 

@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   res-time-arr-txt-db-creator-tcl.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::ResTimeArrTxtDbCreatorTcl class
+ * @brief Provides the interface for woss::ResTimeArrTxtDbCreatorTcl class
  *
  * Provides the interface for the woss::ResTimeArrTxtDbCreatorTcl class
  */
@@ -42,7 +42,7 @@
 namespace woss {
 
   /**
-  * \brief Tcl hooks class for ResTimeArrTxtDbCreator
+  * @brief Tcl hooks class for ResTimeArrTxtDbCreator
   *
   * Tcl hooks class for ResTimeArrTxtDbCreator
   *  
@@ -78,15 +78,17 @@ namespace woss {
 
     protected:
     
+    /** Debug flag mirror (Tcl debug_) **/
     double debug_;
     
+    /** Woss DB debug flag mirror (Tcl woss_db_debug_) **/
     double woss_db_debug_;
 
   };
 
 }
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
 #endif /* WOSS_RES_TIME_ARR_TXT_DB_CREATOR_TCL_H */
 

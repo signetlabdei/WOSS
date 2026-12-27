@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   res-pressure-txt-db.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::ResPressureTxtDb class
+ * @brief Provides the implementation of woss::ResPressureTxtDb class
  *
  * Provides the implementation of the woss::ResPressureTxtDb class
  */
@@ -295,8 +295,8 @@ void ResPressureTxtDb::printScreenMap() {
 
           std::cout << std::setw(tx_lat_size) << tx_lat << std::setw(tx_long_size) << tx_long << std::setw(tx_z_size) << tx_z
                     << std::setw(rx_lat_size) << rx_lat << std::setw(rx_long_size) << rx_long << std::setw(rx_z_size) << rx_z
-                    << std::setw(freq_size) << frequency << std::setw(press_real_size) << time 
-                    << std::setw(time_size) << press.real() << std::setw(press_imag_size) << press.imag() << std::endl;      
+                    << std::setw(freq_size) << frequency << std::setw(time_size) << time 
+                    << std::setw(press_real_size) << press.real() << std::setw(press_imag_size) << press.imag() << std::endl;      
         }
       }
     }

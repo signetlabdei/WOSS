@@ -1,11 +1,50 @@
-# Databases Description
+# WOSS Databases description
 <a name="databases-description"></a>
  
+## Database architecture and access
+
+`woss::WossDbManager` is the exclusive gateway to every environmental and result value: all queries go through it. It owns one database per behaviour interface — bathymetry, sediment, SSP, result TimeArr, result Pressure — installed via the fluent setters `setBathymetryDb`, `setSedimentDb`, `setSSPDb`, `setResTimeArrDb`, `setResPressureDb` (the controller installs them from their creators during `initialize()` — see the [main documentation page](../../doc/README.md)).
+
+Storage technology is separated from data behaviour: a concrete database combines one technology class with one behaviour interface, and callers dispatch through the behaviour interface, agnostic to storage.
+
+| Technology class | Storage |
+|---|---|
+| `woss::WossNetcdfDb` | NetCDF binary |
+| `woss::WossTextualDb` | file-based, parsed at bring-up (ASCII text; the binary result DBs extend the textual ones) |
+
+The five behaviour interfaces — `woss::WossBathymetryDb`, `woss::WossSedimentDb`, `woss::WossSSPDb`, `woss::WossResTimeArrDb`, `woss::WossResPressDb` — define what quantity is stored, independently of how it is stored (e.g. `woss::BathyGebcoDb` = NetCDF technology + bathymetry behaviour).
+
+Access policy: every environmental getter checks the custom-data containers first, then falls back to the owned database; a custom miss returns a not-valid sentinel (empty `Sediment`/`SSP`, default `Bathymetry`). Results are write-through only: `insertTimeArr`/`insertPressure` store into the result databases (no custom override for results).
+
+Lifecycle: databases are brought up in two phases by their creators (`openConnection()` then `finalizeConnection()`) and closed via the manager's `closeAllConnections()` at teardown.
+
+The value types (`Sediment`, `SSP`, `Altimetry`, `TimeArr`, `Pressure`) are documented in the [definitions page](../woss_def/README.md); the Tcl wiring that installs the databases is documented in the [woss_phy page](../../woss_phy/README.md).
+
 ## GEBCO bathymetric NetCDF Database
  
 Please refer to official GEBCO documentation for further info on this NetCDF file.
+Supported datasets: 1D and 2D grids, years 2008, 2014, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026.
+Land points (positive raw grid values) are reported by the database query as the not-valid sentinel `HUGE_VAL` [m] — callers should treat them as "no bathymetry available".
 see woss::BathyGebcoDb, woss::BathyGebcoDbCreator
  
+## UTM CSV bathymetry database
+
+`woss::BathyUtmCsvDb` is an ASCII/CSV bathymetry alternative to the NetCDF GEBCO database, for local/regional UTM-projected grids: the whole grid loads into memory. Technology `woss::WossTextualDb`, behaviour `woss::WossBathymetryDb`.
+
+Query path: a `Coord` (lat/lon [dec degrees]) maps to UTM easting/northing indices → depth [m]. The land-approximation flag can clamp land points to the sea surface.
+
+Configuration:
+
+| Method | Unit | Behaviour |
+|---|---|---|
+| `setCSVSeparator(char)` | — | CSV separator character |
+| `setDbSpacing(double)` | [m] | grid resolution |
+| `setDbTotalValues(int nnorth, int neast)` | — | grid point counts |
+| `setDbRangeEasting(double start, double end)` / `setDbRangeNorthing(double start, double end)` | [m] | easting/northing range |
+| `setLandApproximationFlag(bool)` | — | clamp land points to the sea surface |
+
+Creator: `woss::BathyUtmCsvDbCreator` (see the "Database creators" section below).
+
 ## World Ocean Atlas 2005 and 2009 SSP Databases
  
 These databases contain monthly, seasonal and annual average of sound speed profiles, calculated with the TEOS-10 exact formula, and based on the depth, temperature and salinity provided by the World Ocean Atlas.
@@ -31,7 +70,7 @@ Each NetCDF file has the following variables description:
 - _short depth(depth)_;  
     depth:units = "m";
 
-see woss::SSP, woss::SspWoa2005Db, woss::SspWoa2005DbCreator
+see `woss::SSP`, `woss::SspWoa2005Db`, `woss::SspWoa2005DbCreator`
 
 ## World Ocean Atlas 2001, 2013, 2018 and 2023 SSP Databases
 
@@ -59,7 +98,7 @@ Each NetCDF4 file has the following variables description:
 - _short depth(depth)_;  
   depth:units = "m" ;
 
-see woss::SSP, woss::SspWoa2005Db, woss::SspWoa2005DbCreator
+see `woss::SSP`, `woss::SspWoa2005Db`, `woss::SspWoa2005DbCreator`
 
 ## DECK41 Sediment NetCDF Database
 
@@ -82,12 +121,12 @@ These values are represented by an unsigned integer number between 0 and 11:
 11. NO_VALUE
 
 These values are collected in three different databases, and they come in different database format versions.
-see woss::Sediment, woss::SedimDeck41Db, woss::SedimDeck41DbCreator
+see `woss::Sediment`, `woss::SedimDeck41Db`, `woss::SedimDeck41DbCreator`
 
 ## DECK41 NetCDF database
 
 This database contains all the valid DECK41 coordinates, quantized as per data formats below.
-see woss::SedimDeck41CoordDb
+see `woss::SedimDeck41CoordDb`
 
 ### V1 Data Format
 
@@ -131,7 +170,7 @@ This NetCDF file has the following variables description:
 
 This database covers all marsden squares. Lithology data of a marsden square are 
 a representative set of all original data for that particular square.
-see woss::SedimDeck41MarsdenDb
+see `woss::SedimDeck41MarsdenDb`
 
 ### V1 Data Format
 
@@ -171,7 +210,7 @@ This database covers all marsden coordinates squares (marsden square, marsden on
 Lithology data of a marsden coordinates square are a representative set of all original data 
 for that particular set of marsden coordinates.
 
-See woss::SedimDeck41MarsdenOneDb
+See `woss::SedimDeck41MarsdenOneDb`
 
 ### V1 Data Format
 
@@ -207,32 +246,100 @@ The database has the following variables description:
 
 ## DECK41 Sediment selection logic
 
-woss::SedimDeck41Db uses all three NetCDF database for its Sediment query process:
-- it first queries the woss::SedimDeck41CoordDb first with provided coordinates; 
-- if a suitable result is not found, then it continues the search in woss::SedimDeck41MarsdenOneDb, e.g. in the corrispondant marsden one degree square associated with given coordinates;
-- if even this step fails, it finally searches woss::SedimDeck41MarsdenDb for the marsden square associated.
+woss::SedimDeck41Db uses all three NetCDF databases for its Sediment query process:
+- it queries the `woss::SedimDeck41CoordDb` first with provided coordinates; 
+- if a suitable result is not found, then it continues the search in `woss::SedimDeck41MarsdenOneDb`, e.g. in the corresponding marsden one degree square associated with given coordinates;
+- if even this step fails, it finally searches `woss::SedimDeck41MarsdenDb` for the marsden square associated.
 
-See woss::SedimDeck41Db, woss::Deck41TypeTests
+See `woss::SedimDeck41Db`, `woss::Deck41TypeTests`
+
+## Result databases
+
+The result databases store and retrieve computed channel-simulation results (arrivals `TimeArr` and `Pressure`).
+
+| Class | Storage | Behaviour | Note |
+|---|---|---|---|
+| `woss::ResTimeArrTxtDb` | ASCII text | `woss::WossResTimeArrDb` | |
+| `woss::ResPressureTxtDb` | ASCII text | `woss::WossResPressDb` | |
+| `woss::ResTimeArrBinDb` | binary | `woss::WossResTimeArrDb` | subclass of the textual arrivals DB — same in-memory machinery, only the serialization differs |
+| `woss::ResPressureBinDb` | binary | `woss::WossResPressDb` | subclass of the textual pressure DB — same pattern |
+
+Data model: nested maps tx → rx → frequency → time → `TimeArr`/`Pressure`; cached results are shared across nearby positions (the manager's space-sampling comparator is reused). API: `getValue(tx, rx, frequency, time)` / `insertValue(tx, rx, frequency, time, value)` per behaviour interface.
+
+Text file layouts — coordinates [dec degrees], depths/ranges [m], frequency [Hz]:
+
+```
+arrivals: tx lat, tx lon, tx depth, rx lat, rx lon, rx depth, frequency, total taps, delay_i, real_i, imag_i ...
+pressure: tx lat, tx lon, tx depth, rx lat, rx lon, rx depth, frequency, real, imag
+```
+
+Write-back behaviour: on `closeConnection()` the in-memory map is written back to disk only if it grew since load. The `TimeArr`/`Pressure` types are documented in the [definitions page](../woss_def/README.md).
+
+## Database creators
+
+Databases are not constructed directly by callers: each concrete DB has a creator (factory) abstracting construction + initialization.
+
+Base API (`woss::WossDbCreator`):
+
+| Method | Behaviour |
+|---|---|
+| `createWossDb()` | builds and returns a fully initialized DB (caller owns it) |
+| `initializeDb(WossDb&)` | standard two-phase bring-up: sets the debug flag, then `openConnection()` + `finalizeConnection()` |
+| `clone()` | copies the creator |
+| `setDbPathName` / `getDbPathName`, `setWossDebug` | fluent configuration |
+
+Two-phase bring-up: NetCDF DBs create their variable handles in `finalizeConnection()`; textual DBs parse/import the file there.
+
+| Creator | Produces |
+|---|---|
+| `woss::BathyGebcoDbCreator` | `woss::BathyGebcoDb` |
+| `woss::BathyUtmCsvDbCreator` | `woss::BathyUtmCsvDb` |
+| `woss::SedimDeck41DbCreator` | `woss::SedimDeck41Db` |
+| `woss::SspWoa2005DbCreator` | `woss::SspWoa2005Db` |
+| `woss::ResTimeArrTxtDbCreator` | `woss::ResTimeArrTxtDb` |
+| `woss::ResPressureTxtDbCreator` | `woss::ResPressureTxtDb` |
+| `woss::ResTimeArrBinDbCreator` | `woss::ResTimeArrBinDb` |
+| `woss::ResPressureBinDbCreator` | `woss::ResPressureBinDb` |
+
+Wiring: `woss::WossController::initialize()` creates the DBs from the creators registered on the controller and installs them into `woss::WossDbManager` (see the [main documentation page](../../doc/README.md)).
+
+## Custom data overrides (bearing-aware keys)
+
+Besides the world databases, woss::WossDbManager accepts user-defined environmental data (bathymetry, sediment, SSP, altimetry) that OVERRIDE the database values inside user-defined regions. 
+The custom containers are keyed by a triple (generator `Coord`, bearing, range) — and for SSP also by `Time` — instead of coordinates alone, so custom data works consistently in the 3D Bellhop pipeline, where the same link can be queried at different receiver bearings.
+
+Technical details:
+- containers: `ccbathy_map`, `ccsediment_map_bottom`, `ccsediment_map_top`, `ccssp_map`, `ccaltimetry_map`, `ccaltimetry_values_map` (`woss-db-manager.h`);
+- bearing lookup: `woss::WossDbManager::normalizeBearing(bearing, all_medium_keys)` (`woss-db-manager.h`) normalizes the query bearing and selects the nearest stored bearing;
+- sediment layers: `woss::SedimentReqType` distinguishes `SEDIMENT_REQ_TYPE_BOTTOM` (default) and `SEDIMENT_REQ_TYPE_TOP` (`woss_def/sediment-definitions.h`), stored in the two separate containers;
+- custom altimetry can also be supplied as raw values (`ccaltimetry_values_map`);
+- when a custom value exists for the queried key it is used, otherwise the database value is returned (`getSSP`, `getSediment`, `getBathymetry`, `getAltimetry` — see the class Doxygen of `woss-db-manager.h`).
+- wildcard/all-keys semantics: `DB_CDATA_ALL_OUTER_KEYS` (generator), `DB_CDATA_ALL_MEDIUM_KEYS` (bearing), `DB_CDATA_ALL_INNER_KEYS` (range), `DB_CDATA_ALL_TIME_KEYS` (SSP time) match every query; a wildcard-range entry answers every query of its (tx, bearing) group when the group has NO explicit range key (match-all, not a fallback — explicit keys win).
+- SSP time interpolation: `woss::CustomDataTimeContainer` linearly blends the two bracketing stored time samples (periodic wrap-around), so a few snapshots represent a time-evolving region.
+- importers: `importCustomBathymetry(filename, tx, bearing[, range])` reads "range depth" pairs [m]; `importCustomSSP(filename, time, tx, bearing[, range])` reads SSP files whose first column is a range token: `*` = all-ranges sentinel, a numeric token = literal range key [m], any other token aborts the import.
+- string parsers (pipe `|`-delimited, for Tcl/script bindings): `setCustomBathymetry(string)` = `totalRanges|range1|depth1|...`; `setCustomSediment(string)` = `type|vel_c|vel_s|dens|att_c|att_s`; `setCustomSSP(string)` = `totalDepths|depth1|ssp1|...`; `setCustomAltimetryVal(string)` altimetry line. The same syntaxes feed the `woss-bellhop-script-bin` CLI (see the [test framework page](../../tests/README.md)).
+- getter variants: `getAltimetry(tx, rx)` (object map), `getAltimetry(tx, rx, range_steps)` (scalar circle-symmetry profile over the signed range vector), `getAltimetryValue(tx, rx)` (scalar, nearest range key; miss → `HUGE_VAL`), `getAverageSSP(tx, rx, time_start, time_end, max_time_values, precision)` (average of up to `max_time_values` samples spanning [start, end)).
+- bearing normalization range: bearings normalize to [0, 2π) [rad]; lookup is nearest-bearing.
 
 ## DECK41 geoacoustic parameters
 
 A thorough analysis has been done and is still in process to correctly provide geoacoustical parameters for DECK41 lithology data. 
 The available categories are: 
-- Coarser than sand - woss::SedimentGravel
-- Sand - woss::SedimentSand
-- Silt - woss::SedimentSilt
-- Clay - woss::SedimentClay
-- Ooze - woss::SedimentOoze
-- Mud - woss::SedimentMud
-- Rocks, Rocks fragment - woss::SedimentRocks
-- Organic material (shell, peat, wood, coral, etc.) - woss::SedimentOrganic
-- Nodules, slab or concretions (manganese, phosphate, iron, glauconite) - woss::SedimentNodules
-- Hard bottom - woss::SedimentHardBottom
+- Coarser than sand - `woss::SedimentGravel`
+- Sand - `woss::SedimentSand`
+- Silt - `woss::SedimentSilt`
+- Clay - `woss::SedimentClay`
+- Ooze - `woss::SedimentOoze`
+- Mud - `woss::SedimentMud`
+- Rocks, Rocks fragment - `woss::SedimentRocks`
+- Organic material (shell, peat, wood, coral, etc.) - `woss::SedimentOrganic`
+- Nodules, slab or concretions (manganese, phosphate, iron, glauconite) - `woss::SedimentNodules`
+- Hard bottom - `woss::SedimentHardBottom`
 
-See woss::Sediment 
+See `woss::Sediment`
 
 
-### Geoacustical references
+### Geoacoustical references
 
 This is a short list of references for the geoacoustical parameter analysis:
 - L. D. Hampton, “Acoustic Properties of Sediments,” _J. Acoust. Soc. Am._, vol. 42, 

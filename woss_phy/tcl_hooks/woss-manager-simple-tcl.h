@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -21,10 +21,10 @@
 
 
 /**
- * @file   woss-manager-simple.h
+ * @file   woss-manager-simple-tcl.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::WossManagerSimpleTcl class
+ * @brief Provides the interface for woss::WossManagerSimpleTcl class
  *
  * Provides the interface for the woss::WossManagerSimpleTcl class
  */
@@ -45,7 +45,7 @@ namespace woss {
  
   
   /**
-  * \brief TCL hook class for WossManagerSimple
+  * @brief TCL hook class for WossManagerSimple
   *
   * WossManagerSimpleTcl is a TCL hook class for woss::WossManagerSimple
 	* 
@@ -81,21 +81,41 @@ namespace woss {
 
     protected:
 
+    /** Debug flag mirror (Tcl debug_) **/
     double debug_;
     
+    /** Time-evolution flag mirror (Tcl is_time_evolution_active_) **/
     double is_time_evolution_active_;
+
+    /**
+    * TCL mirror of the WossManager TimeArr receiver-window averaging flag
+    **/
+    double is_time_arr_avg_;
+
+    /**
+    * TCL mirror of the WossManager Pressure receiver-window averaging flag
+    **/
+    double is_pressure_avg_;
   };
 
   template< typename WMResDb >
   WossManagerSimpleTcl< WMResDb >::WossManagerSimpleTcl()
-  : WossManagerSimple<WMResDb>()  
+  : WossManagerSimple<WMResDb>(),
+    debug_(0.0),
+  is_time_evolution_active_(0.0),
+  is_time_arr_avg_(0.0),
+    is_pressure_avg_(0.0)
   { 
     TclObject::bind("debug", &this->debug_);
     TclObject::bind("is_time_evolution_active", &this->is_time_evolution_active_);
     TclObject::bind("space_sampling",&this->space_sampling );
+    TclObject::bind("is_time_arr_avg", &this->is_time_arr_avg_);
+    TclObject::bind("is_pressure_avg", &this->is_pressure_avg_);
 
     this->debug = (bool) this->debug_;
     this->is_time_evolution_active = (bool) this->is_time_evolution_active_;
+    this->is_time_arr_avg = (bool) this->is_time_arr_avg_;
+    this->is_pressure_avg = (bool) this->is_pressure_avg_;
   }
 
   template< typename WMResDb > 
@@ -153,9 +173,9 @@ namespace woss {
     }
     return TclObject::command(argc,argv);
   }
-#endif // WOSS_MULTITHREAD
+#endif /* WOSS_MULTITHREAD */
 }
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
 #endif /* WOSS_MANAGER_SIMPLE_DEFINITIONS_TCL_H */

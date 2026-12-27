@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   uw-woss-mpropagation.h
  * @author Federico Guerra
  *
- * \brief  Provides the interface for WossMPropagation class 
+ * @brief  Provides the interface for WossMPropagation class 
  *
  * Provides the interface for WossMPropagation class
  */
@@ -35,6 +35,7 @@
 
 #include <fstream>
 #include <map>
+#include <node-core.h>
 #include <underwater-mpropagation.h>
 #include <underwater.h>
 #include <mphy.h>
@@ -53,7 +54,7 @@ using GMRIter = GainMatrix::reverse_iterator;
 
 
 /**
- * \brief  UnderwaterMPropagation class for channel calculations with WOSS
+ * @brief  UnderwaterMPropagation class for channel calculations with WOSS
  *
  * WossMPropagation extends UnderwaterMPropagation for channel calculations with WOSS
  */
@@ -61,6 +62,9 @@ class WossMPropagation : public UnderwaterMPropagation {
 
   public:
 
+  /**
+  * Default constructor: woss_manager = nullptr, write_gain_matrix = false
+  **/
   WossMPropagation();
   
   virtual ~WossMPropagation() override = default;
@@ -73,22 +77,56 @@ class WossMPropagation : public UnderwaterMPropagation {
   */
   virtual double getGain(Packet* p) override;
 
+  /**
+  * Tcl command interpreter.
+  * <ul>
+  *  <li><b>setwriteStdGainMatrix &lt;file&gt;</b>: enables the standard-gain matrix dump toward <i>file</i></li>
+  *  <li><b>writeStdGainMatrix</b>: writes the accumulated matrix to the file</li>
+  *  <li><b>setWossManager &lt;tcl object&gt;</b>: links the woss::WossManager used for the pressure queries</li>
+  * </ul>
+  *
+  * @param argc number of arguments in <i>argv</i>
+  * @param argv array of strings which are the command parameters (note that argv[0] is the name of the object)
+  * @return TCL_OK or TCL_ERROR
+  **/
   virtual int command(int argc, const char*const* argv) override;
 
-  private:
+  protected:
   
-  // keep raw pointer since we are dependant on legacy TCL memory management
+  /**
+  * WOSS manager used for the pressure queries; raw pointer kept because ownership
+  * relies on legacy TCL memory management
+  **/
   woss::WossManager* woss_manager;
   
+  /**
+  * Standard (Thorp-style) gains for the debug dump: tx CoordZ → (rx CoordZ → attenuation [dB])
+  **/
   GainMatrix std_gain_map;
   
+  /**
+  * <i>true</i> once setwriteStdGainMatrix has been called
+  **/
   bool write_gain_matrix;
 
-  fstream std_gain_out;
+  /**
+  * Output stream of the standard-gain matrix dump
+  **/
+  std::fstream std_gain_out;
 
-  string std_gain_matrix_name;
+  /**
+  * File name of the standard-gain matrix dump
+  **/
+  std::string std_gain_matrix_name;
 
   
+  /**
+  * Inserts one cell of the standard-gain matrix.
+  *
+  * @param sp source Position
+  * @param rp receiver Position
+  * @param gain standard attenuation [dB]
+  **/
   void insertStdGainMatrix( Position* sp, Position* rp, double gain );
  
   
@@ -100,6 +138,10 @@ class WossMPropagation : public UnderwaterMPropagation {
   */
   double computeGain(Packet* p);
 
+  /**
+  * Writes the accumulated standard-gain matrix to std_gain_matrix_name (creates/truncates
+  * the file); aborts on missing file name or open failure.
+  **/
   void writeStdGainMatrix();
 
 };

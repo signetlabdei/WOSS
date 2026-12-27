@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   custom-precision-double.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for the woss::PDouble class
+ * @brief Provides the interface for the woss::PDouble class
  *
  * Provides the interface for the PDouble class. PDouble stands for PrecisionDouble: the value and the precision 
  * provided are used for arithmetic computations and comparisons. This class is not intented for inheritance: 
@@ -51,7 +51,7 @@ namespace woss {
   static constexpr inline double PDOUBLE_DEFAULT_PRECISION = 1.0e-17;
 
   /**
-  * \brief Custom precision long double class.
+  * @brief Custom precision long double class.
   *
   * The PDouble class stores a long double value and a long double precision for arithmetic computation and comparison purposes.
   **/
@@ -271,7 +271,7 @@ namespace woss {
     /**
     * >> operator
     * @param is left operand istream reference
-    * @param instance right operand PDouble reference. It will take the value provided by <i>left</i> with default precision
+    * @param instance right operand PDouble reference. It will take the value provided by <i>left</i>, keeping the instance's existing precision
     * @return <i>is</i> reference after the operation
     **/ 
     friend std::istream& operator>>( std::istream& is, PDouble& instance );

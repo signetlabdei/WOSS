@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   sediment-deck41-marsden-one-db.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::SedimDeck41MarsdenOneDb class
+ * @brief Provides the interface for woss::SedimDeck41MarsdenOneDb class
  *
  * Provides the interface for the woss::SedimDeck41MarsdenOneDb class
  */
@@ -48,7 +48,7 @@ namespace woss {
   
     
   /**
-  * \brief WossDb for custom made NetCDF marsden coordinates DECK41 Sediment database
+  * @brief WossDb for custom made NetCDF marsden coordinates DECK41 Sediment database
   *
   * SedimDeck41MarsdenOneDb implements WossNetcdfDb for the custom made NetCDF marsden coordinates DECK41 Sediment database
   **/
@@ -59,7 +59,6 @@ namespace woss {
     /**
     * SedimDeck41MarsdenOneDb default constructor. Default constructed object are not valid
     * @param name pathname of database
-    * @param db_type DECK41 db type
     **/
     SedimDeck41MarsdenOneDb( const std::string& name = DB_NAME_NOT_SET );
 
@@ -77,7 +76,7 @@ namespace woss {
 
     /**
     * Returns a Deck41Types for the given coordinates
-    * @param coordinates const reference to a valid MarsdenCoord object
+    * @param marsden_coord const reference to a valid MarsdenCoord object
     * @returns a Deck41Types value ( main type value, secondary type value )
     **/
     Deck41Types getSeaFloorType( const MarsdenCoord& marsden_coord ) const;

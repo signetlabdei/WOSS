@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -18,6 +18,13 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */ 
+
+/**
+ * @file   bathymetry-utm-csv-db-creator-tcl.cpp
+ * @author Federico Guerra
+ *
+ * @brief Provides the implementation of woss::BathyUtmCsvDbCreator class
+ */
 
 
  
@@ -38,7 +45,10 @@ public:
 
 
 BathyUtmCsvDbCreatorTcl::BathyUtmCsvDbCreatorTcl()
-: BathyUtmCsvDbCreator()
+: BathyUtmCsvDbCreator(),
+  debug_(0.0),
+  woss_db_debug_(0.0),
+  approx_land_to_sea_surface_(0.0)
 {
   bind("debug", &debug_);
   bind("woss_db_debug", &woss_db_debug_);

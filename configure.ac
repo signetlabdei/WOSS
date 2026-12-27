@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -19,7 +19,7 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 
-AC_INIT([WOSS], [2.1.0], [woss@guerra-tlc.com])
+AC_INIT([WOSS], [3.0.0], [woss@guerra-tlc.com])
 AM_INIT_AUTOMAKE([foreign subdir-objects])
 
 AC_MSG_NOTICE([WOSS AC_PACKAGE_VERSION])
@@ -59,7 +59,29 @@ AC_CHECK_NETCDF4([have_netcdf4=yes],[have_netcdf4=no])
 
 #C++17 is mandatory
 AC_MSG_NOTICE([C++17 support is mandatory and it has been added])
-UW_WOSS_CXX_FLAGS="-std=c++17"
+
+# Disable floating-point contraction (FMA fusion) for every target.
+# WOSS compares coordinates with zero tolerance: LOCATION_COMPARISON_DISTANCE
+# is (0.0) in woss_def/location-definitions.h and Location::isEquivalentTo()
+# evaluates getCartDistance(coordz) <= comparison_distance. Toolchains that
+# contract a*b+c into vfmadd round intermediates differently and make
+# getCartDistance(a, a) return a small non-zero value, which breaks 
+# the exact coordinate lookup in WossCreatorContainer::find() 
+# and makes woss-unit-test-bin fail deterministically
+AC_LANG_PUSH([C++])
+AC_CACHE_CHECK([whether $CXX supports -ffp-contract=off],
+  [woss_cv_cxx_ffp_contract_off],
+  [woss_save_CXXFLAGS="$CXXFLAGS"
+   CXXFLAGS="$CXXFLAGS -ffp-contract=off"
+   AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[]],[[return 0;]])],
+     [woss_cv_cxx_ffp_contract_off=yes],
+     [woss_cv_cxx_ffp_contract_off=no])
+   CXXFLAGS="$woss_save_CXXFLAGS"])
+AC_LANG_POP([C++])
+AS_IF([test "x$woss_cv_cxx_ffp_contract_off" = xyes],
+  [UW_WOSS_CXX_FLAGS="-std=c++17 -ffp-contract=off"],
+  [UW_WOSS_CXX_FLAGS="-std=c++17"
+   AC_MSG_WARN([compiler does not support -ffp-contract=off; FP contraction remains enabled])])
 
 UW_WOSS_CPPFLAGS="$UW_WOSS_CPPFLAGS "'-I$(top_srcdir)/woss/woss_def'
 UW_WOSS_CPPFLAGS="$UW_WOSS_CPPFLAGS "'-I$(top_srcdir)/woss/woss_db'

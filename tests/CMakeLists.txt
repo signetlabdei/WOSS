@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2026 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -27,7 +27,7 @@
 # Test programs (equivalent to check_PROGRAMS)
 # ============================================================================
 
-set(TEST_COMMON_SOURCES woss-test.cpp)
+set(TEST_COMMON_SOURCES woss-test.cpp test-bellhop-creator.cpp)
 
 # woss-unit-test-bin
 add_executable(woss-unit-test-bin ${TEST_COMMON_SOURCES} woss-unit-test.cpp)
@@ -90,4 +90,4 @@ add_test(NAME bellhop_script COMMAND woss-bellhop-script-bin)
 # Extra dist files
 # ============================================================================
 
-set(EXTRA_DIST woss-test.h README.md)
+set(EXTRA_DIST woss-test.h test-bellhop-woss.h test-bellhop-creator.h README.md)

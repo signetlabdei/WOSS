@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -21,10 +21,10 @@
 
 
 /**
- * @file   bathymetry-umt-csv-db-creator-tcl.h
+ * @file   bathymetry-utm-csv-db-creator-tcl.h
  * @author Alberto Signori, Federico Guerra
  * 
- * \brief Provides the interface for woss::BathyUtmCsvDbCreatorTcl Tcl class
+ * @brief Provides the interface for woss::BathyUtmCsvDbCreatorTcl Tcl class
  *
  * Provides the interface for the woss::BathyHamburgPortDbCreator Tcl class
  */
@@ -43,7 +43,7 @@
 namespace woss {
 
   /**
-  * \brief Tcl hooks for BathyUtmCsvDbCreatorTcl class
+  * @brief Tcl hooks for BathyUtmCsvDbCreatorTcl class
   *
   * Tcl hooks for BathyUtmCsvDbCreatorTcl class
   *
@@ -79,16 +79,19 @@ namespace woss {
     
     protected:
    
+    /** Debug flag mirror (Tcl debug_) **/
     double debug_;
     
+    /** Woss DB debug flag mirror (Tcl woss_db_debug_) **/
     double woss_db_debug_;
     
+    /** Land-to-sea approximation flag mirror (Tcl approx_land_to_sea_surface_) **/
     double approx_land_to_sea_surface_;
     
   };
 
 }
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
 #endif /* WOSS_BATHYMETRY_GEBCO_DB_CREATOR_TCL_H */

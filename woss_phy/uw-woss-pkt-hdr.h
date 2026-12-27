@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   uw-woss-pkt-hdr.h
  * @author Federico Guerra
  *
- * \brief  Definition of hdr_woss, WOSS pkt header
+ * @brief  Definition of hdr_woss, WOSS pkt header
  *
  * Definition of hdr_woss, WOSS pkt header
  */
@@ -42,7 +42,7 @@
 
 
 /**
- * \brief WOSS packet header
+ * @brief WOSS packet header
  *
  * struct hdr_woss extends Miracle MPhy header adding new information
  */
@@ -64,8 +64,22 @@ typedef struct hdr_woss {
   */
   bool already_processed;
 
+  /**
+  * Tcl packet-header offset binding slot
+  **/
   static int offset_;
+   /**
+   * Gets a reference to the header offset.
+   *
+   * @returns the header offset reference
+   **/
    static int& offset() { return offset_; }
+   /**
+   * Accesses the header of a packet.
+   *
+   * @param p pointer to the Packet
+   * @returns pointer to the hdr_woss header
+   **/
    static struct hdr_woss* access(const Packet* p) {
     return (struct hdr_woss*)p->access(offset_);
   }

@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   ssp-definitions.cpp
  * @author Federico Guerra
  *
- * \brief  Implementation of woss::SSP (Sound Speed Profile) class 
+ * @brief  Implementation of woss::SSP (Sound Speed Profile) class 
  *
  * Implementation of woss::SSP (Sound Speed Profile) class 
  */
@@ -72,6 +72,8 @@ SSP::SSP( DepthMap& ssp_m, DepthMap& temp_map, DepthMap& sal_map, DepthMap& pres
   temperature_map.swap(temp_map);
   salinity_map.swap(sal_map);
   pressure_map.swap(press_map);
+
+  validateSSPMap();
 }
 
 
@@ -83,6 +85,7 @@ SSP::SSP( DepthMap& ssp_m, long double depth_p )
 {
   ssp_map.swap(ssp_m);
 
+  validateSSPMap();
 }
 
   
@@ -358,11 +361,11 @@ SSP& woss::operator+=( SSP& left, const double right ) {
       tempit++;
     }
     if ( pressit != left.pressure_map.cend() ) {
-      left.temperature_map[pressit->first] += right;
+      left.pressure_map[pressit->first] += right;
       pressit++;
     }
     if ( salit != left.salinity_map.cend() ) {
-      left.temperature_map[salit->first] += right;
+      left.salinity_map[salit->first] += right;
       salit++;
     }
   }
@@ -383,11 +386,11 @@ SSP& woss::operator-=( SSP& left, const double right ) {
       tempit++;
     }
     if ( pressit != left.pressure_map.cend() ) {
-      left.temperature_map[pressit->first] -= right;
+      left.pressure_map[pressit->first] -= right;
       pressit++;
     }
     if ( salit != left.salinity_map.cend() ) {
-      left.temperature_map[salit->first] -= right;
+      left.salinity_map[salit->first] -= right;
       salit++;
     }
   }
@@ -408,11 +411,11 @@ SSP& woss::operator/=( SSP& left, const double right ) {
       tempit++;
     }
     if ( pressit != left.pressure_map.cend() ) {
-      left.temperature_map[pressit->first] /= right;
+      left.pressure_map[pressit->first] /= right;
       pressit++;
     }
     if ( salit != left.salinity_map.cend() ) {
-      left.temperature_map[salit->first] /= right;
+      left.salinity_map[salit->first] /= right;
       salit++;
     }
   }
@@ -433,11 +436,11 @@ SSP& woss::operator*=( SSP& left, const double right ) {
       tempit++;
     }
     if ( pressit != left.pressure_map.cend() ) {
-      left.temperature_map[pressit->first] *= right;
+      left.pressure_map[pressit->first] *= right;
       pressit++;
     }
     if ( salit != left.salinity_map.cend() ) {
-      left.temperature_map[salit->first] *= right;
+      left.salinity_map[salit->first] *= right;
       salit++;
     }
   }
@@ -568,7 +571,7 @@ bool SSP::write( std::ostream& stream_out ) const {
 }
 
 
-// gets the LAST value if same precision!
+// On a precision collision the emplace below keeps the FIRST value.
 void SSP::setDepthPrecision( long double prec ) {
   if ( prec == depth_precision ) 
     return;
@@ -650,7 +653,7 @@ std::unique_ptr<SSP> SSP::transform( const Coord& coordinates, double new_min_de
           double prev_temp;
 
           if ( temp_found != temperature_map.begin() ) {
-            temp_found--;
+            --temp_found;
             prev_temp = temp_found->second;
             double prev_depth = temp_found->first;
             incr = ( up_temp - prev_temp ) / ( up_depth - prev_depth ) * ( (double) curr_depth - prev_depth );
@@ -682,7 +685,7 @@ std::unique_ptr<SSP> SSP::transform( const Coord& coordinates, double new_min_de
           double prev_sal;
           
           if (sal_found != salinity_map.begin() ) {
-            sal_found--;
+            --sal_found;
             prev_sal = sal_found->second;
             double prev_depth = sal_found->first;
             incr = ( up_sal - prev_sal ) / ( up_depth - prev_depth ) * ( (double) curr_depth - prev_depth );
@@ -709,7 +712,6 @@ std::unique_ptr<SSP> SSP::transform( const Coord& coordinates, double new_min_de
 
     PDouble curr_depth;
     DConstIter ssp_found;
-    total_depth_steps = ssp_map.size();
     
     for ( int i = 0; i < total_depth_steps; i++ ) {
       curr_depth = PDouble( new_min_depth + ( new_max_depth - new_min_depth ) / ( (double)total_depth_steps - 1.0 ) * i , depth_precision);
@@ -730,7 +732,7 @@ std::unique_ptr<SSP> SSP::transform( const Coord& coordinates, double new_min_de
           double prev_ssp;
           
           if ( ssp_found != ssp_map.begin() ) {
-            ssp_found--;
+            --ssp_found;
             prev_ssp = ssp_found->second;
             double prev_depth = ssp_found->first;
             incr = ( up_ssp - prev_ssp ) / ( up_depth - prev_depth ) * ( (double) curr_depth - prev_depth );
@@ -754,12 +756,19 @@ std::unique_ptr<SSP> SSP::truncate(const double max_depth) const {
 
   auto it_lb = new_SSP->ssp_map.lower_bound( max_depth );
 
+  // The grid does not reach max_depth: nothing is deeper than max_depth, so there is
+  // nothing to truncate — return the unchanged clone. (Guard: lower_bound returns
+  // end() when max_depth is deeper than every SSP point; line :761 must never
+  // dereference it.)
+  if ( it_lb == new_SSP->end() )
+    return new_SSP;
+
   //If lower bound is below max depth, create new point at max depth
   if (it_lb->first > PDouble(max_depth)) {
     // we check if we can go back
     if (it_lb != new_SSP->begin()) {
       // go back to previous depth point
-      it_lb--;
+      --it_lb;
 
       double extrap_speed = 0;
       // we check if we can go back again
@@ -879,3 +888,15 @@ std::unique_ptr<SSP> SSP::randomize( double perc_incr_value ) const {
   return( create( new_ssp, depth_precision ) );
 }
 
+void SSP::validateSSPMap() {
+  for (const auto& curr_ssp : ssp_map) {
+    if (curr_ssp.second > max_ssp_value) 
+      max_ssp_value = curr_ssp.second;
+    if (curr_ssp.second < min_ssp_value) 
+      min_ssp_value = curr_ssp.second;
+    }
+
+    if(debug) 
+      std::cout << "SSP::validateSSPMap() min_ssp_value = " << min_ssp_value 
+                << "; max_ssp_value = " << max_ssp_value << std::endl;
+}

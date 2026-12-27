@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2020 2025 Federico Guerra
+ * Copyright (C) 2020 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -21,10 +21,10 @@
 
 
 /**
- * @file   woss-definitions-test.cpp
+ * @file   woss-coord-definitions-test.cpp
  * @author Federico Guerra
  * 
- * \brief 
+ * @brief 
  *
  * 
  */
@@ -120,6 +120,7 @@ void WossCoordDefTest::doInit() {
 }
 
 void WossCoordDefTest::doCoordCartTests(const CoordZ& test_coord) {
+  WOSS_TEST_TIMING_SCOPE()
   CoordZ::CoordZSpheroidType type;
 
   for (int i = 0; i < 3; ++i) {
@@ -165,6 +166,7 @@ void WossCoordDefTest::doCoordCartTests(const CoordZ& test_coord) {
 }
 
 void WossCoordDefTest::doBearingTests(const CoordZ& curr_coord, const CoordZ& new_coord, double curr_distance, double curr_bear) {
+  WOSS_TEST_TIMING_SCOPE()
   double test_bearing = curr_coord.getInitialBearing( new_coord );
   PDouble test_bearing_pd = PDouble(test_bearing, precision);
   PDouble curr_bearing_pd = PDouble(curr_bear, precision);
@@ -211,6 +213,7 @@ void WossCoordDefTest::doBearingTests(const CoordZ& curr_coord, const CoordZ& ne
 }
 
 void WossCoordDefTest::doRun() {
+  WOSS_TEST_TIMING_SCOPE()
 
   for (double i = start_lon; i <= end_lon; i += step_lon) {
     vector_lon.emplace_back(i);

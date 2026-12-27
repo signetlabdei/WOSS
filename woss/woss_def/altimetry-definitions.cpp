@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   altimetry-definitions.cpp
  * @author Federico Guerra
  *
- * \brief  Implementations and library for woss::Altimetry class 
+ * @brief  Implementations and library for woss::Altimetry class 
  *
  * Implementations and library for woss::Altimetry class
  */
@@ -81,12 +81,12 @@ Altimetry::Altimetry( AltimetryMap& map )
 }
 
 
-Altimetry::Altimetry( double altimetry, double range ) 
+Altimetry::Altimetry( double range, double altimetry ) 
 : range(range),  
   total_range_steps(1),
   min_altimetry_value(HUGE_VAL),
   max_altimetry_value(-HUGE_VAL),
-  range_precision(range),
+  range_precision(ALTIMETRY_RANGE_PRECISION),
   last_evolution_time(),
   evolution_time_quantum(-1.0),
   depth(ALTIMETRY_DEFAULT_DEPTH),
@@ -98,12 +98,12 @@ Altimetry::Altimetry( double altimetry, double range )
   if (altimetry < min_altimetry_value) 
     min_altimetry_value = altimetry;
 
-  altimetry_map.emplace( std::make_pair( range, altimetry ) );
+  altimetry_map.emplace( std::make_pair( PDouble(range, ALTIMETRY_RANGE_PRECISION), altimetry ) );
 }
 
 
 bool Altimetry::isValid() const { 
-  if ( altimetry_map.size() < 1 )
+  if ( altimetry_map.empty() )
     return false;
 
   return true;
@@ -135,6 +135,22 @@ AltCIt Altimetry::at( const int position ) const {
   std::advance( ret_val, position );
 
   return ret_val;
+}
+
+
+double Altimetry::findNearestValue( double range ) const {
+  AltCIt it = altimetry_map.lower_bound( PDouble( range ) );
+  if ( it == altimetry_map.end() )
+    return altimetry_map.rbegin()->second;
+  if ( it != altimetry_map.begin() ) {
+    AltCIt prev = it;
+    --prev;
+    long double dist_next = std::abs( it->first.getValue() - static_cast<long double>( range ) );
+    long double dist_prev = std::abs( prev->first.getValue() - static_cast<long double>( range ) );
+    if ( dist_prev < dist_next )
+      return prev->second;
+  }
+  return it->second;
 }
 
 
@@ -400,7 +416,7 @@ bool AltimBretschneider::initialize() {
   if (!AltimBretschneider::isValid()) 
     return false;
 
-  range_precision = range / (double)total_range_steps;
+  range_precision = 2.0 * range / (double)total_range_steps;
   createWaveSpectrum();
   return true;
 }
@@ -485,7 +501,7 @@ AltimBretschneider& AltimBretschneider::createWaveSpectrum() {
   peak_ratio %= 100;
   double peak_offset = range/(double)peak_ratio; 
   
-  for ( double cur_range = 0.0 - peak_offset; cur_range <= (range - peak_offset); cur_range += range_precision ) {
+  for ( double cur_range = -range - peak_offset; cur_range <= (range - peak_offset); cur_range += range_precision ) {
     double cur_t = cur_range / c;
 
     double sum = 0;

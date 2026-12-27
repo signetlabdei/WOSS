@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -17,8 +17,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-
-# BPSK + ALOHA_ADV sample
 
 # Module libraries
 
@@ -55,6 +53,7 @@ set opt(start_clock) [clock seconds]
 
 set opt(start_lat)     42.59 
 set opt(start_long)    10.125
+set opt(distance)      5000.0
 set opt(nn)            4
 set opt(pktsize)       50
 set opt(cbr_period)    400
@@ -100,7 +99,7 @@ if { $opt(db_path) == "insert_db_path_here" } {
   exit
 }
 
-if { $opt(db_path_gebco) == "insert_db_path_gebco_here" } {
+if { $opt(db_path_gebco) == "insert_db_path_gebco_path_here" } {
   puts "You have to set the GEBCO database path first."
   exit
 }
@@ -224,6 +223,10 @@ WOSS/Creator/Bellhop set frequency_step               0.0
 WOSS/Creator/Bellhop set total_range_steps            3000.0
 WOSS/Creator/Bellhop set tx_min_depth_offset          0.0
 WOSS/Creator/Bellhop set tx_max_depth_offset          0.0
+WOSS/Creator/Bellhop set tx_min_x_offset              0.0
+WOSS/Creator/Bellhop set tx_max_x_offset              0.0
+WOSS/Creator/Bellhop set tx_min_y_offset              0.0
+WOSS/Creator/Bellhop set tx_max_y_offset              0.0
 WOSS/Creator/Bellhop set total_transmitters           1
 WOSS/Creator/Bellhop set total_rx_depths              2
 WOSS/Creator/Bellhop set rx_min_depth_offset          -0.1
@@ -235,32 +238,49 @@ WOSS/Creator/Bellhop set total_rays                   0.0
 WOSS/Creator/Bellhop set min_angle                    -45.0
 WOSS/Creator/Bellhop set max_angle                    45.0
 WOSS/Creator/Bellhop set ssp_depth_precision          1.0e-8
-WOSS/Creator/Bellhop set normalized_ssp_depth_steps   100000
+#### WOA DB profiles share the standard-depth matrix: keep it as-is (steps <= 0 disable the
+#### normalization transform; the profiles keep their original depth nodes, truncated to the water column).
+WOSS/Creator/Bellhop set normalized_ssp_depth_steps   -1
+WOSS/Creator/Bellhop set box_x_3d                     -1.0
+WOSS/Creator/Bellhop set box_y_3d                     -1.0
+WOSS/Creator/Bellhop set y_range_3d                   -1.0
+WOSS/Creator/Bellhop set y_steps_3d                   15
+WOSS/Creator/Bellhop set min_theta_rx_3d              -10.0
+WOSS/Creator/Bellhop set max_theta_rx_3d               10.0
+WOSS/Creator/Bellhop set theta_steps_rx_3d            3
+WOSS/Creator/Bellhop set min_beta_tx_3d              -10.0
+WOSS/Creator/Bellhop set max_beta_tx_3d               10.0
+WOSS/Creator/Bellhop set beta_steps_3d                3
 
 
 set woss_creator [new "WOSS/Creator/Bellhop"]
-$woss_creator setWorkDirPath        "/dev/shm/woss/aloha_with_dbs/"
+$woss_creator setWorkDirPath        "/tmp/woss/aloha_with_dbs/"
 $woss_creator setBellhopPath        ""
 $woss_creator setBellhopBinName     "bellhop.exe"
 #$woss_creator setBellhopBinName     "bellhopcxx"
 #$woss_creator setBellhopBinName     "bellhopcuda"
 $woss_creator setBellhopMode        0 0 "A"
+$woss_creator setBellhopModel           "2D"
 $woss_creator setBeamOptions        0 0 "B"
 $woss_creator setBathymetryType     0 0 "LL"
 $woss_creator setBathymetryMethod   0 0 "D"
 $woss_creator setAltimetryType      0 0 "L"
-$woss_creator setSimulationTimes    0 0 1 1 2010 0 0 1 2 1 2010 0 0 1
+$woss_creator setSimulationTimes    0 0 1 1 2023 0 0 1 2 1 2023 0 0 1
 
 
 #WOSS/Manager/Simple set debug                     0
 #WOSS/Manager/Simple set is_time_evolution_active -1.0
 #WOSS/Manager/Simple set space_sampling            0.0
+#WOSS/Manager/Simple set is_time_arr_avg           1.0
+#WOSS/Manager/Simple set is_pressure_avg           1.0
 #set woss_manager [new "WOSS/Manager/Simple"]
 
 
 WOSS/Manager/Simple/MultiThread set debug                     0
 WOSS/Manager/Simple/MultiThread set is_time_evolution_active -1.0
 WOSS/Manager/Simple/MultiThread set space_sampling            0.0
+WOSS/Manager/Simple/MultiThread set is_time_arr_avg           1.0
+WOSS/Manager/Simple/MultiThread set is_pressure_avg           1.0
 set woss_manager [new "WOSS/Manager/Simple/MultiThread"]
 $woss_manager setConcurrentThreads 0
 #$woss_manager setThreadPoolUsage   1
@@ -403,7 +423,7 @@ proc createNode { id  }  {
      $node($id) addPlugin $posdb($id) 20 "PDB"
      $posdb($id) addpos [$ipif($id) addr] $position($id)
      
-     set coord_x [ expr 5000.0 * $id ]
+     set coord_x [ expr $opt(distance)  * $id ]
      set curr_lon   [ $woss_utilities getLongfromDistBearing $opt(start_lat) $opt(start_long) 90.0  $coord_x ]
      set curr_depth [ expr [ $db_manager getBathymetry $opt(start_lat) $curr_lon ] + $opt(node_bathy_offset) ]
 
@@ -484,7 +504,7 @@ proc createSink { } {
      $node_sink addPlugin $posdb_sink 20 "PDB"
      $posdb_sink addpos [$ipif_sink addr] $position_sink
 
-     set coord_x [ expr (($opt(nn) - 1.0) * 5000.0) / 2.0 ]
+     set coord_x [ expr (($opt(nn) - 1.0) * $opt(distance)) / 2.0 ]
      set curr_lon [ $woss_utilities getLongfromDistBearing $opt(start_lat) $opt(start_long) 90.0  $coord_x ]
 
      $position_sink setLatitude_  $opt(start_lat)

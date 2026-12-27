@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   definitions.h
  * @author Federico Guerra
  *
- * \brief  Generic functions and variables  
+ * @brief  Generic functions and variables  
  *
  * Collects all generic functions and variables 
  */
@@ -37,6 +37,7 @@
 #include <iostream>
 #include <cmath>
 #include <tuple>
+#include <cassert>
 
 
 namespace woss {
@@ -94,8 +95,17 @@ namespace woss {
     return {x, y, z};
   }
 
+  /**
+  * Converts cartesian to spherical coordinates (rho [m], theta, phi [rad]).
+  * Zero-vector contract: for rho <= 0 the angles are undefined and
+  * ( 0.0, NaN, 0.0 ) is returned. Transducer::writeVertBeamPattern relies
+  * on this NaN propagation to detect degenerate (coincident tx/rx) geometry
+  * — see the endfire guard documented in woss-definitions.md.
+  **/
   inline constexpr std::tuple<double, double, double> convCart2Spher( double x, double y, double z ) {
     auto rho = std::sqrt( x*x + y*y + z* z);
+    if ( rho <= 0.0 )
+      return { rho, std::nan( "" ), 0.0 };
     auto theta = std::acos( z / rho );
     auto phi = std::atan2( y, x );
     return {rho, theta, phi};
@@ -146,6 +156,7 @@ namespace woss {
   }
 
   inline constexpr double linInterp( double start_var, double end_var, double start_val, double end_val, double x_var ) {
+    assert( end_var != start_var );
     return (end_val-start_val) / (end_var-start_var) * (x_var-start_var) + start_val;
   }
 

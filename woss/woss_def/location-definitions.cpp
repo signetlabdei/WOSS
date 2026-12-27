@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -21,10 +21,10 @@
 
 
 /**
- * @file   location-definitions.h
+ * @file   location-definitions.cpp
  * @author Federico Guerra
  *
- * \brief  Implementation of woss::Location class 
+ * @brief  Implementation of woss::Location class 
  *
  * Implementation of woss::Location class
  */
@@ -48,7 +48,10 @@ Location::Location( const CoordZ& coordz, double dist )
 
 Location::Location( double latitude, double longitude, double depth, double dist ) 
 : comparison_distance(dist),
-  curr_coordz(latitude,longitude,depth)
+  curr_coordz(latitude,longitude,depth),
+  vertical_orientation(0.0),
+  horizontal_orientation(0.0),
+  bearing(0.0)
 { 
 }
 

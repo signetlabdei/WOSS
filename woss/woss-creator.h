@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss-creator.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::WossCreator class
+ * @brief Provides the interface for woss::WossCreator class
  *
  * Provides the interface for woss::WossCreator class
  */
@@ -46,7 +46,7 @@ namespace woss {
   class TransducerHandler;
 
   /**
-  * \brief Abstract class that provides correctly initialized Woss objects
+  * @brief Abstract class that provides correctly initialized Woss objects
   *
   * WossCreator provides interface for creation and initializiation of Woss objects, relieving the user from this task
   */
@@ -423,7 +423,7 @@ namespace woss {
 
     /**
     * Initializes given Woss object
-    * @param woss_ptr reference to an unitialized Woss
+    * @param woss_ref reference to an unitialized Woss
     * @returns <i>true</i> if method succeeded, <i>false</i> otherwise
     **/
     virtual bool initializeWoss( Woss& woss_ref ) const = 0;

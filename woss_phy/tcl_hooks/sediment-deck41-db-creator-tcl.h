@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   sediment-deck41-db-creator-tcl.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::SedimDeck41DbCreatorTcl class
+ * @brief Provides the interface for woss::SedimDeck41DbCreatorTcl class
  *
  * Provides the interface for the woss::SedimDeck41DbCreatorTcl class
  */
@@ -44,7 +44,7 @@
 namespace woss {
 
   /**
-  * \brief Tcl hooks for SedimDeck41DbCreator class
+  * @brief Tcl hooks for SedimDeck41DbCreator class
   *
   * Tcl hooks for SedimDeck41DbCreator class
   **/
@@ -85,16 +85,18 @@ namespace woss {
 
     protected:
 
+    /** Debug flag mirror (Tcl debug_) **/
     double debug_;
     
+    /** Woss DB debug flag mirror (Tcl woss_db_debug_) **/
     double woss_db_debug_;
 
   };
 
 }
 
-#endif // WOSS_NETCDF_SUPPORT
+#endif /* WOSS_NETCDF_SUPPORT */
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
 #endif /* WOSS_SEDIMENT_DECK41_DB_CREATOR_TCL_H */

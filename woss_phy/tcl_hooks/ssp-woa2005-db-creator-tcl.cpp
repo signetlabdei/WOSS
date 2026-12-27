@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   ssp-woa2005-db-creator-tcl.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::SspWoa2005DbCreatorTcl class
+ * @brief Provides the implementation of woss::SspWoa2005DbCreatorTcl class
  *
  * Provides the implementation of the woss::SspWoa2005DbCreatorTcl class
  */
@@ -84,7 +84,9 @@ SspWoa2005DbCreatorTcl::SspWoa2005DbCreatorTcl()
 
 #if defined (WOSS_NETCDF4_SUPPORT)
 SspWoa2005DbCreatorTcl::SspWoa2005DbCreatorTcl( WOADbType db_type )
-: SspWoa2005DbCreator(db_type)
+: SspWoa2005DbCreator(db_type),
+  debug_(0.0),
+  woss_db_debug_(0.0)
 {
   bind("debug", &debug_);
   bind("woss_db_debug", &woss_db_debug_);

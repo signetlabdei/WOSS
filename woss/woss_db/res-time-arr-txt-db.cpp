@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   res-time-arr-txt-db.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::ResTimeArrTxtDb class
+ * @brief Provides the interface for woss::ResTimeArrTxtDb class
  *
  * Provides the interface for the woss::ResTimeArrTxtDb class
  */
@@ -97,7 +97,7 @@ bool ResTimeArrTxtDb::importMap() {
     bool exit = (tx_lat == RES_NOT_SET) || (tx_long == RES_NOT_SET) || (tx_z == RES_NOT_SET) ||
                 (rx_lat == RES_NOT_SET) || (rx_long == RES_NOT_SET) || (rx_z == RES_NOT_SET);
 
-    if (exit) 
+    if ( !textual_db.good() || exit ) 
       break;
 
     auto value = SDefHandler::instance().createTimeArr();
@@ -339,10 +339,10 @@ void ResTimeArrTxtDb::printScreenMap() {
 
           std::cout << std::setw(tx_lat_size) << tx_lat << std::setw(tx_long_size) << tx_long << std::setw(tx_z_size) << tx_z
                     << std::setw(rx_lat_size) << rx_lat << std::setw(rx_long_size) << rx_long << std::setw(rx_z_size) << rx_z
-                    << std::setw(freq_size) << frequency << std::setw(arr_taps_size) << time << std::setw(time_size)
+                    << std::setw(freq_size) << frequency << std::setw(time_size) << time << std::setw(arr_taps_size)
                     << arr_taps << std::flush;
 
-          for (const auto it5 : arr ) {
+          for ( const auto& it5 : arr ) {
             ss << it5.first;
             int arr_delay_size = ss.str().length() + WOSS_CMM_WRITE_GAIN_MARGIN;
             ss.str("");

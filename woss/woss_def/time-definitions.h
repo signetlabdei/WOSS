@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   time-definitions.h
  * @author Federico Guerra
  *
- * \brief  Definitions and library for woss::Time, woss::SimTime, woss::TimeReference and woss::TimeReferenceTcl classes
+ * @brief  Definitions and library for woss::Time, woss::SimTime, woss::TimeReference and woss::TimeReferenceTcl classes
  *
  * Definitions and library for woss::Time, woss::SimTime, woss::TimeReference and woss::TimeReferenceTcl classes
  */
@@ -46,7 +46,7 @@ namespace woss {
   static constexpr long TIME_NOT_SET_VALUE = (LONG_MIN);
 
   /**
-  * \brief Class for simulation time reference purposes
+  * @brief Class for simulation time reference purposes
   *
   * Class for simulation time reference purposes
   *
@@ -74,7 +74,7 @@ namespace woss {
   inline TimeReference::~TimeReference() = default;
 
   /**
-  * \brief a class for time date manipulation
+  * @brief a class for time date manipulation
   *
   * Time class offers the possibility to store and manipulate date time.
   * A time date consists of a day, month, year, hours,
@@ -85,13 +85,14 @@ namespace woss {
     public:
 
     /**
-    * Default Time constructor. Object is not valid
+    * Default Time constructor. The object is initialized to the current
+    * wall-clock time (a valid Time)
     **/
     Time();
 
     /**
     * Time constructor
-    * @param time <b>struct tm</b> from ctime library
+    * @param time <b>struct tm</b> from ctime library. Must not be <i>null</i>
     **/
     Time( struct tm* time );
 
@@ -136,7 +137,7 @@ namespace woss {
 
     /**
     * Sets hours 
-    * @param m hours value. Should be between 0 and 23
+    * @param h hours value. Should be between 0 and 23
     * @return reference to <b>*this</b>
     **/
     Time& setHours( int h ) { assert( h >= 0 && h <= 23 ); timeinfo.tm_hour = h; raw_time = mktime(&timeinfo); return *this; }
@@ -169,7 +170,7 @@ namespace woss {
 
     /**
     * Returns month value
-    * @return month value between 1 and 12
+    * @return month value between 0 and 11 (0-based, struct tm convention: January is 0)
     **/
     int getMonth() const { return timeinfo.tm_mon; }
 
@@ -187,7 +188,7 @@ namespace woss {
 
     /**
     * Returns year value
-    * @return year value
+    * @return year value (struct tm convention: tm_year = calendar year - 1900, e.g. 125 for 2025)
     **/
     int getYear() const { return timeinfo.tm_year; }
 
@@ -329,7 +330,7 @@ namespace woss {
   };
 
   /**
-  * \brief Struct that stores start and end Time
+  * @brief Struct that stores start and end Time
   *
   * woss::SimeTime is a pair of woss::Time objects for simulation purposes. A start Time and a end Time
   **/ 
@@ -385,19 +386,24 @@ namespace woss {
     return( mktime(const_cast<tm*>(&left.timeinfo)) >= mktime(const_cast<tm*>(&right.timeinfo)) );
   }
 
-  inline std::ostream& operator<<( std::ostream& os, const Time& time ) {
-    os << asctime(const_cast<tm*>(&time.timeinfo)) ;
+  inline std::ostream& operator<<( std::ostream& os, const Time& instance ) {
+    char buffer[26]; // POSIX: asctime_r requires a buffer of at least 26 bytes
+    os << asctime_r( const_cast<tm*>(&instance.timeinfo), buffer ) ;
     return os;
   }
 
   inline const Time operator+( const Time& left, const time_t right ) {
     time_t sum_time = mktime(const_cast<tm*>(&left.timeinfo)) + right;
-    return( Time( localtime( &sum_time ) ) );
+    struct tm result_time;
+    localtime_r( &sum_time, &result_time );
+    return( Time( &result_time ) );
   }
 
   inline const Time operator-( const Time& left, const time_t right ) {
     time_t diff_time = mktime(const_cast<tm*>(&left.timeinfo)) - right;
-    return( Time( localtime( &diff_time ) ) );
+    struct tm result_time;
+    localtime_r( &diff_time, &result_time );
+    return( Time( &result_time ) );
   }
 
   Time& operator+=( Time& left, time_t right );

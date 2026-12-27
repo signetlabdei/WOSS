@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009, 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -25,7 +25,7 @@
  * @file   altimetry-definitions.h
  * @author Federico Guerra
  *
- * \brief  Definitions and library for woss::Altimetry class 
+ * @brief  Definitions and library for woss::Altimetry class 
  *
  * Definitions and library for woss::Altimetry class
  */
@@ -45,8 +45,7 @@ namespace woss {
  
   /**
   * Map that links a PDouble range [m] to a double altimetry value.
-  * Negative values ==> under water.
-  * Positive values ==> above water.
+  * A value >= 0 is below (or at) the water surface, < 0 is above it.
   **/ 
   using AltimetryMap = std::map < PDouble, double >; 
   using AltIt = AltimetryMap::iterator;
@@ -56,7 +55,7 @@ namespace woss {
 
 
   /**
-  * \brief Altimetry profile class
+  * @brief Altimetry profile class
   *
   * Altimetry class offers the possibility to store and manipulate altimetry profiles, e.g. a collection of range [m] 
   * values associated to a altimetry value [m].
@@ -138,8 +137,8 @@ namespace woss {
 		
     /**
     * Inserts and replace an altimetry value at closest range step
-    * @param range range value [m]
-    * @param altimetry altimetry value [m]; > 0 ==> under water; < 0 ==> above water
+    * @param range range value [m]; may be negative (a negative range lies on the mirror side behind the transmitter)
+    * @param altimetry altimetry value [m]; >= 0 below (or at) the water surface, < 0 above it
     * @return reference to <b>*this</b>
     **/
     Altimetry& insertValue( double range, double altimetry );
@@ -147,7 +146,7 @@ namespace woss {
     /**
     * Inserts and sums an altimetry value at closest range step
     * @param range range value [m]
-    * @param altimetry altimetry value [m]; > 0 ==> under water; < 0 ==> above water
+    * @param altimetry altimetry value [m]; >= 0 below (or at) the water surface, < 0 above it
     **/
     Altimetry& sumValue( double range, double altimetry );
     
@@ -161,6 +160,20 @@ namespace woss {
     
     
     /**
+     * Returns the altimetry value stored at the range nearest to <i>range</i>.
+     * Nearest-neighbor lookup via lower_bound (O(log n)): the two bracketing ranges are compared and
+     * the closer one is returned; on an exact tie the larger range is returned. Requires a non-empty
+     * map (see isValid()); behavior on an empty map is undefined, matching getMaxRangeValue().
+     * A negative <i>range</i> is supported: if no stored key is smaller than <i>range</i> the smallest
+     * stored value is returned (clamp to the near-transmitter end), and symmetrically if <i>range</i>
+     * exceeds every stored key the largest stored value is returned.
+     * @param range range value [m]
+     * @returns the altimetry value [m] at the nearest stored range
+     **/
+    double findNearestValue( double range ) const;
+     
+     
+    /**
     * Erase the altimetry value with key == <i>range</i> parameter
     * @param range range value [s]
     * @return reference to <b>*this</b>
@@ -171,8 +184,9 @@ namespace woss {
     /**
     * Crops the Altimetry between given range values and returns a new heap-allocated object. 
     * The new object will have range values in [range_start, range_end)
-    * @param time_start start range value [m]
-    * @param time_end end range value [m]
+    * Both bounds may be negative (a negative range lies on the mirror side behind the transmitter).
+    * @param range_start start range value [m]
+    * @param range_end end range value [m]
     * @returns a new Altimetry object
     **/
     virtual std::unique_ptr<Altimetry> crop( double range_start, double range_end ) const;
@@ -232,7 +246,7 @@ namespace woss {
     * Gets debug flag for all instances
     * @return flag debug
     **/
-    static bool getDebug( bool flag ) { return debug; }
+    static bool getDebug() { return debug; }
 
     /**
     * Sets the evolution time quantum
@@ -247,8 +261,9 @@ namespace woss {
     Altimetry& setTotalRangeSteps( int r_s ) { total_range_steps = r_s;  return *this;}
     
     /**
-    * Sets the range 
-    * @param r max range [m]
+    * Sets the range [m]. For the AltimBretschneider model <i>r</i> is the half-extent and the
+    * generated profile spans [-r, +r]; for a data-driven Altimetry <i>r</i> is the maximum range [m].
+    * @param r range half-extent [m]
     **/    
     Altimetry& setRange( double r ) { range = r;  return *this; }
     
@@ -266,8 +281,10 @@ namespace woss {
     double getMaxRangeValue() const { return( altimetry_map.rbegin()->first ); }
 
     /**
-    * Returns the maximum range value
-    * @returns maximum range [m]
+    * Returns the minimum range value [m]. For the AltimBretschneider model this is -range (the
+    * negative end of the [-range, +range] profile); for a data-driven Altimetry this is the smallest
+    * stored range.
+    * @returns minimum range [m]
     **/
     double getMinRangeValue() const { return( altimetry_map.begin()->first ); }
     
@@ -296,8 +313,9 @@ namespace woss {
     double getEvolutionTimeQuantum() const { return evolution_time_quantum; }
  
     /**
-    * Returns the max range [m]
-    * @returns max range [m]
+    * Returns the range [m]. For the AltimBretschneider model this is the half-extent (the profile
+    * spans [-range, +range]); for a data-driven Altimetry this is the maximum range [m].
+    * @returns range [m]
     **/ 
     double getRange() const { return range; }
     
@@ -567,7 +585,7 @@ namespace woss {
  
   
  /**
-  * \brief AltimBretschneider supports Bretschneider wave model
+  * @brief AltimBretschneider supports Bretschneider wave model
   *
   *  AltimBretschneider wave model
   **/    
@@ -699,7 +717,7 @@ namespace woss {
 
     /**
      * Configures T - the wave average period [s]
-     * @param h average period [s]
+     * @param p average period [s]
      * @return AltimBretschneider reference to <i>this</i>
      **/
     AltimBretschneider& setAveragePeriod( double p ) { average_period = p; return *this; }
@@ -812,9 +830,10 @@ namespace woss {
   inline std::ostream& operator<<( std::ostream& os, const Altimetry& instance ) {
     if ( !instance.altimetry_map.empty() ) {
       os << "size = " << instance.altimetry_map.size() << "; min range = " << instance.altimetry_map.begin()->first 
-                      << "; altimetry = " << instance.begin()->second 
+                      << "; alt = " << instance.begin()->second 
                       << "; max range = " << instance.altimetry_map.rbegin()->first 
-                      << "; altimetry = " << instance.altimetry_map.rbegin()->second;
+                      << "; alt = " << instance.altimetry_map.rbegin()->second
+                      << "; valid = " << instance.isValid();
     }
     else {
       os << "is empty.";

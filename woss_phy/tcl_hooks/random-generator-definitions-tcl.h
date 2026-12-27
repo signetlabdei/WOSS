@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   random-generator-definitions-tcl.h
  * @author Federico Guerra
  *
- * \brief  Definitions and library for woss::RandomGeneratorTcl class 
+ * @brief  Definitions and library for woss::RandomGeneratorTcl class 
  *
  * Definitions and library for woss::RandomGeneratorTcl class
  */
@@ -42,7 +42,7 @@
 namespace woss {
 
   /**
-  * \brief Tcl hook class, needed by Tcl::command of DefHandler
+  * @brief Tcl hook class, needed by Tcl::command of DefHandler
   *
   * Tcl hook class, needed by Tcl::command of DefHandler
   **/ 
@@ -77,6 +77,6 @@ namespace woss {
 
 }
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
 #endif /* RANDOM_GENERATOR_DEFINITIONS_TCL_H */

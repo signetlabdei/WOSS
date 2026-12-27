@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   bellhop-creator-tcl.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::BellhopCreator class
+ * @brief Provides the interface for woss::BellhopCreator class
  *
  * Provides the interface for the woss::BellhopCreator class
  */
@@ -43,7 +43,7 @@ namespace woss {
   
     
   /**
-  * \brief Tcl hooks for BellhopCreator class
+  * @brief Tcl hooks for BellhopCreator class
   *
   * BellhopCreatorTcl implements tcl hooks for BellhopCreator class
   */
@@ -119,11 +119,15 @@ namespace woss {
     *  <li><b>setBoxDepth &lt;<i>tx woss::Location*</i>&gt; &lt;<i>rx woss::Location*</i>&gt; &lt;<i> precision [m] </i>&gt; </b>: 
     *         sets the box depth to be used in every Bellhop run, for given tx and rx woss::Location;
     *  <li><b>setNormalizedSSPDepthSteps &lt;<i>tx woss::Location*</i>&gt; &lt;<i>rx woss::Location*</i>&gt; &lt;<i> total depth steps </i>&gt; </b>: 
-    *         sets the total number of depth steps to be used in every Bellhop run if used woss::SSP are transformable, for given tx and rx woss::Location;
+    *         sets the total number of equally-spaced depth steps of the normalized SSP grid written to Bellhop in every run, for given tx and rx woss::Location;
+    *         use a REALISTIC number (tens to a few hundreds for typical profiles): values above 10000 (BellhopWoss::MAX_TRANSFORM_SSP_DEPTH_STEPS) are clamped, values <= 0 disable the transform (an already-normalized matrix keeps its original depth nodes; a non-normalized map degrades to a single-profile grid);
     *         @see woss::SSP::transform
     *  <li><b>setCustomTrasducerType &lt;<i>tx woss::Location*</i>&gt; &lt;<i>rx woss::Location*</i>&gt; &lt;<i>transducer type</i>&gt; 
               &lt;<i>vertical rotation</i>&gt; &lt;<i>horiz rotation</i>&gt; &lt;<i>mult constant</i>&gt; &lt;<i>add costant</i>&gt; </b>: 
     *         imports on the fly and sets CustomTransducer to be used in every Bellhop run, for given tx and rx woss::Location;
+    *         the mult constant scales the Bellhop beam pattern dB rows (pattern dB *= mult);
+    *         the add costant is an additive dB offset (pattern dB += add);
+    *         the emitted rows are gain' = mult * gain + add;
     *        <b>If the user wants dynamic orientation of the beam pattern, the user should call this command for every different
     *        <i>tx</i> location instead of using ALL_LOCATIONS</b>.
     *     @see woss::Transducer::import
@@ -147,21 +151,26 @@ namespace woss {
     protected:
     
     
+    /** Debug flag mirror (Tcl debug_) **/
     double debug_;
     
+    /** WOSS debug flag mirror (Tcl woss_debug_) **/
     double woss_debug_;
     
+    /** WOSS work-dir cleanup flag mirror (Tcl woss_clean_workdir_) **/
     double woss_clean_workdir_;
     
+    /** Bellhop arrivals syntax mirror (Tcl bellhop_arr_syntax_) **/
     int bellhop_arr_syntax_;
 
+    /** Bellhop shadowgram syntax mirror (Tcl bellhop_shd_syntax_) **/
     int bellhop_shd_syntax_;
     
   };
 
 }
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
 #endif /* WOSS_BELLHOP_CREATOR_DEFINITIONS_TCL_H */
 

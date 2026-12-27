@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -19,7 +19,7 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 
-EXTRA_DIST =    altimetry-definitions-tcl.cpp altimetry-definitions-tcl.h \
+EXTRA_DIST = altimetry-definitions-tcl.cpp altimetry-definitions-tcl.h \
 		bathymetry-gebco-db-creator-tcl.cpp bathymetry-gebco-db-creator-tcl.h \
 		bathymetry-utm-csv-db-creator-tcl.cpp \
 		bathymetry-utm-csv-db-creator-tcl.h \

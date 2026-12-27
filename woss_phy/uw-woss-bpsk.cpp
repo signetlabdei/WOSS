@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,13 +24,14 @@
  * @file   uw-woss-bpsk.cpp
  * @author Federico Guerra
  *
- * \brief  Provides the implementation of WossMPhyBpsk class 
+ * @brief  Provides the implementation of WossMPhyBpsk class 
  *
  * Provides the implementation of WossMPhyBpsk class 
  */
 
 
 #include <iostream>
+#include "uw-woss-bpsk.h"
 #include <mac.h>
 #include <uwlib.h>
 #include <woss-manager.h>
@@ -41,7 +42,6 @@
 #include <phymac-clmsg.h> 
 #include "uw-woss-clmsg-channel-estimation.h"
 #include "uw-woss-channel-estimator.h"
-#include "uw-woss-bpsk.h"
 
 
 static class UwMPhyBpskTransducerClass : public TclClass {
@@ -87,7 +87,7 @@ std::shared_ptr<woss::Transducer> UwMPhyBpskTransducer::getTransducer( double fr
     if ( frequency >= it.first.first && frequency <= it.first.second ) {
 
       if (debug_) 
-        cout << NOW << "  UwMPhyBpskTransducer::getTransducer() frequency " << frequency << " is in " 
+        std::cout << NOW << "  UwMPhyBpskTransducer::getTransducer() frequency " << frequency << " is in " 
              << it.first.first << ", " << it.first.second << "; transducer = " 
              << it.second->getTypeName() << std::endl;
 
@@ -115,8 +115,8 @@ double UwMPhyBpskTransducer::consumedEnergyTx( double Ptx, double duration ) {
     double Power = transducer->getPowerFromSPL( frequency, 10.0 * std::log10( Ptx ) );
 
     if (debug_) 
-      cout << NOW << "  UwMPhyBpskTransducer::consumedEnergyTx() transducer = " << transducer->getTypeName()
-           << "; SPL = " << 10.0 * log10( Ptx ) << "; power = " << Power << endl;
+      std::cout << NOW << "  UwMPhyBpskTransducer::consumedEnergyTx() transducer = " << transducer->getTypeName()
+           << "; SPL = " << 10.0 * std::log10( Ptx ) << "; power = " << Power << std::endl;
 
     return ( (Power + fixed_rx) * duration );
   }
@@ -124,10 +124,14 @@ double UwMPhyBpskTransducer::consumedEnergyTx( double Ptx, double duration ) {
 }
 
 
-double WossMPhyBpsk::getTxPower(Packet* p) {
-  static int mac_addr = -1;
-  static bool warn_once = false;
+WossMPhyBpsk::WossMPhyBpsk()
+: mac_addr(-1),
+  warn_once(false)
+{
+}
 
+
+double WossMPhyBpsk::getTxPower(Packet* p) {
   if ( SPLOptimization_ ) {
     if (debug_) {
       ClMsgPhy2MacAddr msg;
@@ -151,8 +155,8 @@ double WossMPhyBpsk::getTxPower(Packet* p) {
       max_SPL = std::min( MaxTxSPL_dB_, transducer->getMaxSPL( frequency ) );
 
       if (debug_)
-        cout << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() MaxTxSPL_dB_ = " << MaxTxSPL_dB_
-             << "; max transducer SPL = " << transducer->getMaxSPL( frequency ) << endl;
+        std::cout << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() MaxTxSPL_dB_ = " << MaxTxSPL_dB_
+             << "; max transducer SPL = " << transducer->getMaxSPL( frequency ) << std::endl;
     }
     
 //     hdr_cmn* ch = HDR_CMN(p);
@@ -164,10 +168,10 @@ double WossMPhyBpsk::getTxPower(Packet* p) {
 
     if (channel == nullptr) {  
       if (debug_) 
-        cout << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() no estimation info, tx at max power = " 
-             << max_SPL << endl;
+        std::cout << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() no estimation info, tx at max power = " 
+             << max_SPL << std::endl;
 
-      return pow( 10.0, max_SPL / 10.0 );
+      return std::pow( 10.0, max_SPL / 10.0 );
     }
     else {
       hdr_cmn* ch = HDR_CMN(p);
@@ -178,18 +182,18 @@ double WossMPhyBpsk::getTxPower(Packet* p) {
 
       if ( attenuation <= 0.0 ) {
         if (debug_) 
-          cout << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() no reception possible, tx at max power = " 
-               << max_SPL << endl;
+          std::cout << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() no reception possible, tx at max power = " 
+               << max_SPL << std::endl;
 
-        return pow( 10.0, max_SPL / 10.0 );
+        return std::pow( 10.0, max_SPL / 10.0 );
       }
       
       double Ptx = woss_uwlib_Ptx_for_PER( spectralmask_->getFreq() / 1000.0, spectralmask_->getBandwidth() / 1000.0, attenuation, PER_target_, 8.0*ch->size(), RxSnrPenalty_dB_ );
-      Ptx = Ptx * pow(10.0, TxSPLMargin_dB_ / 10.0);
+      Ptx = Ptx * std::pow(10.0, TxSPLMargin_dB_ / 10.0);
 
      if (debug_) 
-      cout << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() SPL from formula and after SPL margin = " 
-           << 10.0*log10(Ptx) << endl;
+      std::cout << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() SPL from formula and after SPL margin = " 
+           << 10.0*std::log10(Ptx) << std::endl;
   //     //sanity check
   //     double per = uwlib_PER(dist/1000.0, 10*log10(Ptx), 8*ch->size(), RxSnrPenalty_dB_);
   //     std::cerr << " per= " << per
@@ -204,9 +208,9 @@ double WossMPhyBpsk::getTxPower(Packet* p) {
           mac_addr = msg.getAddr();
         }
 
-        cerr << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() WARNING estimated SPL = " 
-             << Ptx << 10.0 * std::log10( Ptx ) << " for PER = " << PER_target_ 
-             << " is greater than Max Tx SPL = " << max_SPL << endl;
+        std::cerr << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() WARNING estimated SPL = " 
+             << 10.0 * std::log10( Ptx ) << " dB for PER = " << PER_target_ 
+             << " is greater than Max Tx SPL = " << max_SPL << " dB" << std::endl;
 
         warn_once = true;
       }
@@ -215,11 +219,11 @@ double WossMPhyBpsk::getTxPower(Packet* p) {
       Ptx = std::max(Ptx, pow( 10.0, MinTxSPL_dB_ / 10.0 ) );
 
       if (debug_) 
-        cout << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() final spl = " 
-             << 10.0 * std::log10( Ptx ) << endl;
+        std::cout << NOW << "  WossMPhyBpsk(" << mac_addr << ")::getTxPower() final spl = " 
+             << 10.0 * std::log10( Ptx ) << std::endl;
 
       return Ptx;
     }
   }
-  return pow( 10.0, MaxTxSPL_dB_ / 10.0 );
+  return std::pow( 10.0, MaxTxSPL_dB_ / 10.0 );
 }

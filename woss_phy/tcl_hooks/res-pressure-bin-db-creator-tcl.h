@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   res-pressure-bin-db-creator-tcl.h
  * @author Federico Guerra
  * 
- * \brief Tcl hooks class for ResPressureBinDbCreator classs
+ * @brief Tcl hooks class for ResPressureBinDbCreator classs
  *
  * Tcl hooks class for ResPressureBinDbCreator class
  */
@@ -41,7 +41,7 @@
 namespace woss {
 
   /**
-  * \brief DbCreator for binary Pressure database
+  * @brief DbCreator for binary Pressure database
   *
   * ResPressureBinDbCreator implements WossDbCreator for binary file Pressure database
   **/
@@ -76,14 +76,16 @@ namespace woss {
 
     protected:
     
+    /** Debug flag mirror (Tcl debug_) **/
     double debug_;
     
+    /** Woss DB debug flag mirror (Tcl woss_db_debug_) **/
     double woss_db_debug_;
       
   };
 
 }
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
 #endif /* WOSS_RES_PRESSURE_BIN_DB_CREATOR_TCL_H */

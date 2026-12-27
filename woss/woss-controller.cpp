@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,12 +24,13 @@
  * @file   woss-controller.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation for woss::WossController class
+ * @brief Provides the implementation for woss::WossController class
  *
  * Provides the implementation for the woss::WossController class
  */
 
 
+#include <iostream>
 #include <woss-db.h>
 #include "woss-controller.h"
 
@@ -54,6 +55,9 @@ bool WossController::initialize() {
       auto derived_uniq_ptr = std::unique_ptr<WossBathymetryDb>( derived_ptr );
       woss_db_manager->setBathymetryDb( std::move(derived_uniq_ptr) );
     }
+    else {
+      std::cerr << "WossController::initialize() the bathymetry db creator produced a database not matching woss::WossBathymetryDb; leaving it unset" << std::endl;
+    }
   }
   if ( sediment_db_creator ) {
     auto base_ptr = sediment_db_creator->createWossDb();
@@ -62,6 +66,9 @@ bool WossController::initialize() {
       base_ptr.release();
       auto derived_uniq_ptr = std::unique_ptr<WossSedimentDb>( derived_ptr );
       woss_db_manager->setSedimentDb( std::move(derived_uniq_ptr) );
+    }
+    else {
+      std::cerr << "WossController::initialize() the sediment db creator produced a database not matching woss::WossSedimentDb; leaving it unset" << std::endl;
     }
   }
   if ( ssp_db_creator ) {
@@ -72,6 +79,9 @@ bool WossController::initialize() {
       auto derived_uniq_ptr = std::unique_ptr<WossSSPDb>( derived_ptr );
       woss_db_manager->setSSPDb( std::move(derived_uniq_ptr) );
     }
+    else {
+      std::cerr << "WossController::initialize() the ssp db creator produced a database not matching woss::WossSSPDb; leaving it unset" << std::endl;
+    }
   }
   if ( timearr_result_db_creator ) {
     auto base_ptr = timearr_result_db_creator->createWossDb();
@@ -81,6 +91,9 @@ bool WossController::initialize() {
       auto derived_uniq_ptr = std::unique_ptr<WossResTimeArrDb>( derived_ptr );
       woss_db_manager->setResTimeArrDb( std::move(derived_uniq_ptr) );
     }
+    else {
+      std::cerr << "WossController::initialize() the time-arrivals result db creator produced a database not matching woss::WossResTimeArrDb; leaving it unset" << std::endl;
+    }
   }
   if ( pressure_result_db_creator ) {
     auto base_ptr = pressure_result_db_creator->createWossDb();
@@ -89,6 +102,9 @@ bool WossController::initialize() {
       base_ptr.release();
       auto derived_uniq_ptr = std::unique_ptr<WossResPressDb>( derived_ptr );
       woss_db_manager->setResPressureDb( std::move(derived_uniq_ptr) );
+    }
+    else {
+      std::cerr << "WossController::initialize() the pressure result db creator produced a database not matching woss::WossResPressDb; leaving it unset" << std::endl;
     }
   }
   woss_creator->setWossDbManager( woss_db_manager );

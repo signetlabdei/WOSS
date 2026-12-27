@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   res-time-arr-bin-db.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::ResTimeArrBinDb class
+ * @brief Provides the interface for woss::ResTimeArrBinDb class
  *
  * Provides the interface for the woss::ResTimeArrBinDb class
  */
@@ -41,7 +41,7 @@ namespace woss {
 
 
   /**
-  * \brief Binary WossDb for TimeArr
+  * @brief Binary WossDb for TimeArr
   *
   * ResTimeArrBinDb implements WossTextualDb and WossResTimeArrDb for storing calculated TimeArr into a binary file
   *
@@ -57,11 +57,6 @@ namespace woss {
     ResTimeArrBinDb( const std::string& name ) : ResTimeArrTxtDb(name) { }
 
     virtual ~ResTimeArrBinDb() override = default;
-
-
-    static void setSpaceSampling( double value ) { space_sampling = value; }
-    
-    static double getSpaceSampling() { return space_sampling; }
 
     protected:
 

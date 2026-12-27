@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   thread-pool-definitions.h
  * @author Federico Guerra
  *
- * \brief  Definitions of woss::ThreadPool class
+ * @brief  Definitions of woss::ThreadPool class
  *
  * Definitions of woss::ThreadPool class
  */
@@ -34,6 +34,7 @@
 
 #ifdef WOSS_MULTITHREAD
 
+#include <atomic>
 #include <iostream>
 #include <vector>
 #include <queue>
@@ -161,7 +162,7 @@ namespace woss {
     /**
      * Flag to signal threads to terminate.
      */
-    bool stop_flag;
+    std::atomic<bool> stop_flag;
 
     /**
      * Creates up to num_threads std::thread and make them wait for work

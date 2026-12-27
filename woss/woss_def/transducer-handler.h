@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   transducer-handler.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for the woss::transducer::TransducerHandler class
+ * @brief Provides the interface for the woss::transducer::TransducerHandler class
  *
  * Provides the interface for the woss::trasducer::TransducerHandler class
  */
@@ -43,7 +43,7 @@ namespace woss {
   class Transducer;
 
   /**
-  * \brief Transducer creator and handler class
+  * @brief Transducer creator and handler class
   *
   * woss::TransducerHandler class imports and saves woss::Transducer. It provides access to them via string name.
   *

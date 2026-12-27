@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -19,7 +19,7 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 
-EXTRA_DIST =    woss-db.h woss-db.cpp woss-db-creator.h woss-db-creator.cpp \
+EXTRA_DIST = woss-db.h woss-db.cpp woss-db-creator.h woss-db-creator.cpp \
 		bathymetry-gebco-db.h bathymetry-gebco-db.cpp \
 		bathymetry-utm-csv-db.h bathymetry-utm-csv-db.cpp \
 		bathymetry-gebco-db-creator.h bathymetry-gebco-db-creator.cpp \

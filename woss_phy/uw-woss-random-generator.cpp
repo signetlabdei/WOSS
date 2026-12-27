@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   uw-woss-random-generator.cpp
  * @author Federico Guerra
  *
- * \brief  Provides the implementation of WossRandomGenerator class 
+ * @brief  Provides the implementation of WossRandomGenerator class 
  *
  * Provides the implementation of WossRandomGenerator class
  */

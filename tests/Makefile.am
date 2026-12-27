@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2020 2025 Federico Guerra 
+# Copyright (C) 2020 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,6 +24,9 @@ AM_CPPFLAGS = @NETCDF_CPPFLAGS@ @NETCDF4_CPPFLAGS@ @UW_WOSS_CPPFLAGS@ @UW_WOSS_P
 AM_LDFLAGS = @NETCDF_LDFLAGS@ @NETCDF4_LDFLAGS@ @UW_WOSS_LDFLAGS@ @UW_WOSS_PHY_LDFLAGS@
 LDADD = @NETCDF_LIBADD@ @NETCDF4_LIBADD@ @UW_WOSS_LIBADD@ @UW_WOSS_PHY_LIBADD@
 
+# Common sources shared by every test program.
+WOSS_TEST_COMMON_SOURCES = woss-test.cpp test-bellhop-creator.cpp
+
 
 #TEST_EXTENSIONS = .sh
 
@@ -40,15 +43,15 @@ check_PROGRAMS = $(TESTPROGRAMS)
 TESTS = $(TESTPROGRAMS)
 
 # Here's the source code for the programs.
-woss_coord_definitions_test_bin_SOURCES = woss-test.cpp woss-coord-definitions-test.cpp
+woss_coord_definitions_test_bin_SOURCES = $(WOSS_TEST_COMMON_SOURCES) woss-coord-definitions-test.cpp
 
-woss_bellhop_test_bin_SOURCES = woss-test.cpp woss-bellhop-test.cpp
+woss_bellhop_test_bin_SOURCES = $(WOSS_TEST_COMMON_SOURCES) woss-bellhop-test.cpp
 
-woss_bellhop_script_bin_SOURCES = woss-test.cpp woss-bellhop-script.cpp
+woss_bellhop_script_bin_SOURCES = $(WOSS_TEST_COMMON_SOURCES) woss-bellhop-script.cpp
 
-woss_unit_test_bin_SOURCES = woss-test.cpp woss-unit-test.cpp
+woss_unit_test_bin_SOURCES = $(WOSS_TEST_COMMON_SOURCES) woss-unit-test.cpp
 
-EXTRA_DIST = woss-test.h
+EXTRA_DIST = CMakeLists.txt woss-test.h test-bellhop-woss.h test-bellhop-creator.h
 
 # Cleaning up files created during the process.
 #CLEANFILES =

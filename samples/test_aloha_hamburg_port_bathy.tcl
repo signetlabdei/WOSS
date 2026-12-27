@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -88,7 +88,7 @@ set opt(cltracefilename) "/dev/null"
 set opt(cltracefile) [open $opt(cltracefilename) w]
 
 set opt(db_path)        "insert_db_path_here"
-#set opt(db_path)        "/home/fedwar/ns/ocean_databases/dbs/"
+#set opt(db_path)        "/opt/ns/ocean_databases/WOSS-dbs-v1.7.1/dbs/"
 
 set opt(db_res_path)    "./"
 
@@ -207,6 +207,10 @@ WOSS/Creator/Bellhop set frequency_step               0.0
 WOSS/Creator/Bellhop set total_range_steps            3000.0
 WOSS/Creator/Bellhop set tx_min_depth_offset          0.0
 WOSS/Creator/Bellhop set tx_max_depth_offset          0.0
+WOSS/Creator/Bellhop set tx_min_x_offset              0.0
+WOSS/Creator/Bellhop set tx_max_x_offset              0.0
+WOSS/Creator/Bellhop set tx_min_y_offset              0.0
+WOSS/Creator/Bellhop set tx_max_y_offset              0.0
 WOSS/Creator/Bellhop set total_transmitters           1
 WOSS/Creator/Bellhop set total_rx_depths              20
 WOSS/Creator/Bellhop set rx_min_depth_offset          -20.1
@@ -218,18 +222,19 @@ WOSS/Creator/Bellhop set total_rays                   0.0
 WOSS/Creator/Bellhop set min_angle                    -20.0
 WOSS/Creator/Bellhop set max_angle                    20.0
 WOSS/Creator/Bellhop set ssp_depth_precision          1.0e-8
-WOSS/Creator/Bellhop set normalized_ssp_depth_steps   100000
+WOSS/Creator/Bellhop set normalized_ssp_depth_steps   61
 WOSS/Creator/Bellhop set box_depth                    100
 WOSS/Creator/Bellhop set box_range                    15000
 
 
 set woss_creator [new "WOSS/Creator/Bellhop"]
-$woss_creator setWorkDirPath        "/dev/shm/woss/bellhop_out_hamburg_port/"
+$woss_creator setWorkDirPath        "/tmp/woss/bellhop_out_hamburg_port/"
 $woss_creator setBellhopPath        ""
 $woss_creator setBellhopBinName     "bellhop.exe"
 #$woss_creator setBellhopBinName     "bellhopcxx"
 #$woss_creator setBellhopBinName     "bellhopcuda"
 $woss_creator setBellhopMode        0 0 "A"
+$woss_creator setBellhopModel           "2D"
 $woss_creator setBeamOptions        0 0 "B"
 $woss_creator setBathymetryType     0 0 "C" 
 $woss_creator setBathymetryMethod   0 0 "D"
@@ -240,12 +245,16 @@ $woss_creator setSimulationTimes    0 0 1 1 2010 0 0 1 2 1 2010 0 0 1
 #WOSS/Manager/Simple set debug                     0
 #WOSS/Manager/Simple set is_time_evolution_active -1.0
 #WOSS/Manager/Simple set space_sampling            0.0
+#WOSS/Manager/Simple set is_time_arr_avg           1.0
+#WOSS/Manager/Simple set is_pressure_avg           1.0
 #set woss_manager [new "WOSS/Manager/Simple"]
 #
 
 WOSS/Manager/Simple/MultiThread set debug                     0
 WOSS/Manager/Simple/MultiThread set is_time_evolution_active -1.0
 WOSS/Manager/Simple/MultiThread set space_sampling            0.0
+WOSS/Manager/Simple/MultiThread set is_time_arr_avg           1.0
+WOSS/Manager/Simple/MultiThread set is_pressure_avg           1.0
 set woss_manager [new "WOSS/Manager/Simple/MultiThread"]
 $woss_manager setConcurrentThreads 0
 #$woss_manager setThreadPoolUsage   1

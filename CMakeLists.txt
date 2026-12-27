@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2026 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -22,10 +22,10 @@
 # Project configuration and options
 # ============================================================================
 
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.13)
 
 project(WOSS
-    VERSION 2.1.0
+    VERSION 3.0.0
     DESCRIPTION "World Ocean Simulation System"
     LANGUAGES CXX
 )
@@ -36,6 +36,18 @@ set(CMAKE_CXX_STANDARD 17)
 
 # Compiler warning flags (equivalent to -Wall -Werror)
 add_compile_options(-Wall -Werror)
+
+# Disable floating-point contraction (FMA fusion) for every target.
+# WOSS compares coordinates with zero tolerance: LOCATION_COMPARISON_DISTANCE
+# is (0.0) in woss_def/location-definitions.h and Location::isEquivalentTo()
+# evaluates getCartDistance(coordz) <= comparison_distance. Toolchains that
+# contract a*b+c into vfmadd round intermediates differently and make
+# getCartDistance(a, a) return a small non-zero value, which breaks 
+# the exact coordinate lookup in WossCreatorContainer::find() 
+# and makes woss-unit-test-bin fail deterministically
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options(-ffp-contract=off)
+endif()
 
 # ------------------------------------------------------------------------------
 # Build Type (Fallback on Release)
@@ -203,21 +215,41 @@ endif()
 # ============================================================================
 
 set(NSALLINONE_FOUND FALSE)
-# Set NS_PATH from NS_ALLINONE_PATH (equivalent to m4 logic)
 if(NSALLINONE_PATH)
-    set(NS_PATH ${NSALLINONE_PATH}/ns-2.34)
-    set(TCLCL_PATH ${NSALLINONE_PATH}/tclcl)
-    set(OTCL_PATH ${NSALLINONE_PATH}/otcl)
+    # Discover ns-allinone subdirectories by globbing
+    # (ls -d ns-* | head -n 1): first alphabetical directory match wins.
+    file(GLOB _NS_ALLINONE_NS_DIRS LIST_DIRECTORIES true RELATIVE ${NSALLINONE_PATH}
+        ${NSALLINONE_PATH}/ns-*)
+    file(GLOB _NS_ALLINONE_TCLCL_DIRS LIST_DIRECTORIES true RELATIVE ${NSALLINONE_PATH}
+        ${NSALLINONE_PATH}/tclcl-*)
+    file(GLOB _NS_ALLINONE_OTCL_DIRS LIST_DIRECTORIES true RELATIVE ${NSALLINONE_PATH}
+        ${NSALLINONE_PATH}/otcl-*)
+    list(SORT _NS_ALLINONE_NS_DIRS)
+    list(SORT _NS_ALLINONE_TCLCL_DIRS)
+    list(SORT _NS_ALLINONE_OTCL_DIRS)
 
-    # Check if tclcl.h exists (equivalent to checking for NS headers)
-    if(EXISTS ${TCLCL_PATH}/tclcl.h)
-        set(NSALLINONE_FOUND TRUE)
-        message(STATUS "NS ALLINONE found.")
-        message(STATUS "  NS_PATH: ${NS_PATH}")
-        message(STATUS "  TCLCL_PATH: ${TCLCL_PATH}")
+    if(_NS_ALLINONE_NS_DIRS AND _NS_ALLINONE_TCLCL_DIRS AND _NS_ALLINONE_OTCL_DIRS)
+        list(GET _NS_ALLINONE_NS_DIRS 0 _NS_DIR)
+        list(GET _NS_ALLINONE_TCLCL_DIRS 0 _TCLCL_DIR)
+        list(GET _NS_ALLINONE_OTCL_DIRS 0 _OTCL_DIR)
+        set(NS_PATH ${NSALLINONE_PATH}/${_NS_DIR})
+        set(TCLCL_PATH ${NSALLINONE_PATH}/${_TCLCL_DIR})
+        set(OTCL_PATH ${NSALLINONE_PATH}/${_OTCL_DIR})
+
+        # Check if tclcl.h exists (equivalent to checking for NS headers)
+        if(EXISTS ${TCLCL_PATH}/tclcl.h)
+            set(NSALLINONE_FOUND TRUE)
+            message(STATUS "NS ALLINONE found.")
+            message(STATUS "  NS_PATH: ${NS_PATH}")
+            message(STATUS "  TCLCL_PATH: ${TCLCL_PATH}")
+            message(STATUS "  OTCL_PATH: ${OTCL_PATH}")
+        else()
+            set(NSALLINONE_FOUND FALSE)
+            message(STATUS "NS MIRACLE support will NOT be built (tclcl.h not found).")
+        endif()
     else()
         set(NSALLINONE_FOUND FALSE)
-        message(STATUS "NS MIRACLE support will NOT be built (tclcl.h not found).")
+        message(STATUS "NS MIRACLE support will NOT be built (no ns-*, tclcl-* or otcl-* subdir in ${NSALLINONE_PATH}).")
     endif()
 else()
     set(NSALLINONE_FOUND FALSE)
@@ -295,12 +327,6 @@ add_subdirectory(tests)
 add_subdirectory(samples)
 add_subdirectory(doc)
 
-# ============================================================================
-# Configure file for passing variables to subdirectories
-# ============================================================================
-
-configure_file(configure.cmake.in configure.cmake @ONLY)
-
 message(STATUS "Generating header files and makefiles")
 
 # ============================================================================
@@ -321,7 +347,7 @@ else()
     )
 endif()
 
-install(DIRECTORY woss/woss_def woss/woss_db
+install(DIRECTORY woss/
     DESTINATION include/woss
     FILES_MATCHING PATTERN "*.h"
 )

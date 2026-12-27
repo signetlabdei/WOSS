@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   res-time-arr-txt-db.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::ResTimeArrTxtDb class
+ * @brief Provides the interface for woss::ResTimeArrTxtDb class
  *
  * Provides the interface for the woss::ResTimeArrTxtDb class
  */
@@ -45,7 +45,7 @@ namespace woss {
 
 
   /**
-  * \brief Textual WossDb for TimeArr
+  * @brief Textual WossDb for TimeArr
   *
   * ResTimeArrTxtDb implements WossTextualDb and WossResTimeArrDb for storing calculated TimeArr into a text file
   *
@@ -149,7 +149,6 @@ namespace woss {
     * Prints arrivals_map to screen. The columns format is the following: \n
     * <b> tx latitude, tx longitude, tx depth, rx latitude, rx longitude, rx depth, frequency, total channel taps, 
     * delay-<i>i-th</i> real pressure-<i>i-th</i>, imag pressure-<i>i-th</i></b>
-    * @returns <i>true</i> if operation succeeds, <i>false</i> otherwise
     **/  
     void printScreenMap();
 

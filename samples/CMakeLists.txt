@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2026 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -20,7 +20,7 @@
 
 # Sample files (no compilation, just install)
 
-install(DIRECTORY samples/ DESTINATION share/woss/samples FILES_MATCHING
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/ DESTINATION share/woss/samples FILES_MATCHING
     PATTERN "*.txt"
     PATTERN "*.tcl"
     PATTERN "*.bin"

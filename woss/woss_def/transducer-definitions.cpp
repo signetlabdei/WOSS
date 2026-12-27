@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -25,7 +25,7 @@
  * @file   transducer-definitions.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of the the woss::Transducer class
+ * @brief Provides the implementation of the the woss::Transducer class
  *
  * Provides the implementation of the the woss::Transducer class
  */
@@ -38,9 +38,6 @@
 #include "definitions.h"
 #include "coordinates-definitions.h"
 #include "transducer-definitions.h"
-
-static constexpr inline int TRANSDUCER_WRITE_PRECISION = ( 17 ); 
-static constexpr inline int TRANSDUCER_WRITE_MARGIN = ( TRANSDUCER_WRITE_PRECISION + 9 );
 
 
 using namespace woss;
@@ -128,6 +125,8 @@ Transducer& Transducer::setBeamPrecision( long double prec ) {
   if ( prec == beam_precision ) 
     return *this;
   
+  beam_precision = prec;
+  
   BeamPowerMap beam_power_temp;
   
   for ( const auto& it : beam_power_map ) {
@@ -139,8 +138,10 @@ Transducer& Transducer::setBeamPrecision( long double prec ) {
 
 
 Transducer& Transducer::setOCVPrecision( long double prec ) {
-  if ( prec == beam_precision ) 
+  if ( prec == ocv_precision ) 
     return *this;
+  
+  ocv_precision = prec;
   
   OCVMap ocv_temp;
   
@@ -156,6 +157,8 @@ Transducer& Transducer::setConductancePrecision( long double prec ) {
   if ( prec == conductance_precision ) 
     return *this;
   
+  conductance_precision = prec;
+  
   ConductanceMap conductance_temp;
   
   for ( const auto& it : conductance_map ) {
@@ -169,6 +172,8 @@ Transducer& Transducer::setConductancePrecision( long double prec ) {
 Transducer& Transducer::setTVRPrecision( long double prec ) {
   if ( prec == tvr_precision ) 
     return *this;
+  
+  tvr_precision = prec;
   
   TVRMap tvr_temp;
   
@@ -188,7 +193,11 @@ const std::string& Transducer::getSymmetryString() const {
 }
 
 
-void Transducer::beampattern_rotate( double angle, BeamPowerMap& map ) {
+void Transducer::beampattern_rotate( double angle, BeamPowerMap& map ) const {
+  // Defensive guard : an empty pattern has nothing to rotate.
+  if ( map.empty() )
+    return;
+
   double norm_angle = normalizeAngle(angle);
 
   if (debug) 
@@ -226,7 +235,8 @@ void Transducer::beampattern_rotate( double angle, BeamPowerMap& map ) {
               << "; max angle value " << max_angle_value_lin << "; delta angle " << delta_angle 
               << "; delta value " << delta_value_lin << std::endl;
               
-  if ( min_angle != -180.0 || max_angle != 180.0 ) {
+  // Defensive guard : the wrap-around interpolation below divides by delta_angle.
+  if ( delta_angle != 0 && ( min_angle != -180.0 || max_angle != 180.0 ) ) {
     beam_power_temp[PDouble(-180.0, beam_precision) ] = 10.0*log10( std::abs(min_angle_value_lin - (180.0 - std::abs(min_angle)) * (delta_value_lin / delta_angle)) );
     beam_power_temp[PDouble(180.0, beam_precision) ] = 10.0*log10( std::abs(max_angle_value_lin + (180.0 - std::abs(max_angle)) * ( delta_value_lin / delta_angle)) );
   }
@@ -235,7 +245,7 @@ void Transducer::beampattern_rotate( double angle, BeamPowerMap& map ) {
 }
 
 
-void Transducer::beampattern_sum( double value, BeamPowerMap& map ) {
+void Transducer::beampattern_sum( double value, BeamPowerMap& map ) const {
   if ( value == 0.0 ) 
     return;
   for ( auto& it : map ) {
@@ -244,7 +254,7 @@ void Transducer::beampattern_sum( double value, BeamPowerMap& map ) {
 }
  
  
-void Transducer::beampattern_multiply( double value, BeamPowerMap& map ) {
+void Transducer::beampattern_multiply( double value, BeamPowerMap& map ) const {
   if ( value == 1.0 ) 
     return;
   for ( auto& it : map ) {
@@ -263,7 +273,7 @@ double Transducer::getValue( double key, const std::map< PDouble, double >& map,
   PDouble pd_key ( key, precision );
   double ret_val;
   
-  if ( tvr_map.size() == 1 ) {
+  if ( map.size() == 1 ) {
     ret_val = map.begin()->second;
     if ( use_linear ) 
       ret_val = std::pow( 10.0, ret_val/lin_costant );
@@ -294,7 +304,7 @@ double Transducer::getValue( double key, const std::map< PDouble, double >& map,
     }
     else {
       before_it = it;
-      before_it--;
+      --before_it;
       
       if ( use_linear ) 
         ret_val = std::pow( 10.0, before_it->second/lin_costant ) + ( std::pow( 10.0, it->second/lin_costant ) - std::pow( 10.0, before_it->second / lin_costant ) ) / ( (double)it->first - (double)before_it->first ) * ( key - (double)before_it->first );
@@ -405,7 +415,10 @@ bool Transducer::importBinary( std::fstream& file_in ) {
   char* symmetry_char = new char[type_symmetry_size];
   
   file_in.read( symmetry_char, type_symmetry_size*sizeof(char) );
-  std::string symmetry ( type_name_char );
+  std::string symmetry ( symmetry_char );
+
+  delete[] type_name_char;
+  delete[] symmetry_char;
   
   if ( symmetry == conical_string ) {
     has_conical_symmetry = true;
@@ -502,15 +515,15 @@ bool Transducer::writeBinary( std::fstream& file_out ) const {
   file_out.write( reinterpret_cast< char* > (&symmetry_size), sizeof(int) );
   file_out.write( symmetry_char, symmetry_size*sizeof(char) );  
   
-  file_out.write( (char*) (&resonance_frequency), sizeof(double) );
-  file_out.write( (char*) (&bandwith_3db), sizeof(double) );
-  file_out.write( (char*) (&max_power), sizeof(double) );
-  file_out.write( (char*) (&duty_cycle), sizeof(double) );
+  file_out.write( reinterpret_cast< const char* > (&resonance_frequency), sizeof(double) );
+  file_out.write( reinterpret_cast< const char* > (&bandwith_3db), sizeof(double) );
+  file_out.write( reinterpret_cast< const char* > (&max_power), sizeof(double) );
+  file_out.write( reinterpret_cast< const char* > (&duty_cycle), sizeof(double) );
 
-  file_out.write( (char*) (&tvr_precision), sizeof(long double) );
-  file_out.write( (char*) (&ocv_precision), sizeof(long double) );
-  file_out.write( (char*) (&conductance_precision), sizeof(long double) );
-  file_out.write( (char*) (&beam_precision), sizeof(long double) );
+  file_out.write( reinterpret_cast< const char* > (&tvr_precision), sizeof(long double) );
+  file_out.write( reinterpret_cast< const char* > (&ocv_precision), sizeof(long double) );
+  file_out.write( reinterpret_cast< const char* > (&conductance_precision), sizeof(long double) );
+  file_out.write( reinterpret_cast< const char* > (&beam_precision), sizeof(long double) );
   
   [[maybe_unused]] bool is_ok = writeBinary( file_out, tvr_map );
   assert( is_ok );
@@ -672,9 +685,6 @@ bool Transducer::writeVertBeamPattern( std::ostream& stream_out, const CoordZ& t
 
   BeamPowerMap beam_write_map;
  
-  const_cast< Transducer* > (this)->beampattern_multiply( mult_costant, beam_write_map );  
-  const_cast< Transducer* > (this)->beampattern_sum( add_costant, beam_write_map );
-  
   double rx_x_primo = rx.getCartX() - tx.getCartX();
   double rx_y_primo = rx.getCartY() - tx.getCartY();
   double rx_z_primo = rx.getCartZ() - tx.getCartZ();
@@ -771,7 +781,6 @@ bool Transducer::writeVertBeamPattern( std::ostream& stream_out, const CoordZ& t
   using TMIter = TriMap::iterator;
 
   TMRIter min_iter;
-  TMRIter max_iter;
   double curr_min_theta = 2*M_PI;
   double curr_max_theta = -2*M_PI;
   
@@ -808,7 +817,6 @@ bool Transducer::writeVertBeamPattern( std::ostream& stream_out, const CoordZ& t
           
         if ( curr_theta > curr_max_theta ) {
           curr_max_theta = curr_theta;
-          max_iter = TMRIter(curr_iter);
         }
         if ( curr_theta < curr_min_theta ) {
           curr_min_theta = curr_theta;
@@ -825,6 +833,17 @@ bool Transducer::writeVertBeamPattern( std::ostream& stream_out, const CoordZ& t
     if (debug) 
       std::cout << "Transducer::writeVertBeamPattern() phi " << it->first*180.0/M_PI 
                 << "; theta " << it->second.first*180.0/M_PI << "; gain db " << 10.0*log10( it->second.second ) << std::endl;
+  }
+
+  // Degenerate rx along tx boresight: the boresight/rx plane normal is the zero
+  // vector (normalized to NaN), so the intersection ring is undefined. Guard
+  // against dereferencing the default-constructed min_iter (UB / segfault).
+  if ( tri_map.empty() ) {
+    if (debug)
+      std::cout << "Transducer::writeVertBeamPattern() empty intersection ring! tx " << tx << "; rx " << rx << "; init bearing " << init_bearing << std::endl;
+    
+    stream_out.precision(old_precision);
+    return false;
   }
 
   bool has_to_change_theta = false;
@@ -865,9 +884,12 @@ bool Transducer::writeVertBeamPattern( std::ostream& stream_out, const CoordZ& t
   }
 
   if (has_conical_symmetry) 
-    const_cast< Transducer* > (this)->beampattern_rotate( vert_rot, beam_write_map );
+    beampattern_rotate( vert_rot, beam_write_map );
   else 
-    const_cast< Transducer* > (this)->beampattern_rotate( vert_rot - 90.0, beam_write_map );
+    beampattern_rotate( vert_rot - 90.0, beam_write_map );
+
+  beampattern_multiply( mult_costant, beam_write_map );
+  beampattern_sum( add_costant, beam_write_map );
   
   if (debug) {
     std::streamsize old_prec = std::cout.precision(TRANSDUCER_WRITE_PRECISION);

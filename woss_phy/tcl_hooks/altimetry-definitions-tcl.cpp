@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   altimetry-definitions-tcl.cpp
  * @author Federico Guerra
  *
- * \brief  Implementations and library for woss::Altimetry Tcl class 
+ * @brief  Implementations and library for woss::Altimetry Tcl class 
  *
  * Implementations and library for woss::Altimetry Tcl class
  */
@@ -55,6 +55,15 @@ public:
 } class_Altimetry_Bretschneider;
 
 
+static class AltimetryParametricClass : public TclClass {
+public:
+  AltimetryParametricClass() : TclClass("WOSS/Definitions/Altimetry/Parametric") {}
+  TclObject* create(int, const char*const*) {
+    return( new AltimetryParametricTcl() );
+  }
+} class_Altimetry_Parametric;
+
+
 AltimetryTcl::AltimetryTcl()
 : Altimetry()
 {
@@ -68,7 +77,6 @@ AltimetryTcl::AltimetryTcl()
 }
 
 int AltimetryTcl::command( int argc, const char*const* argv ) {
-  Tcl& tcl = Tcl::instance();
 
   if ( argc == 3) {
     if(strcasecmp(argv[1], "setDebug") == 0) {
@@ -100,7 +108,6 @@ AltimBretschneiderTcl::AltimBretschneiderTcl()
 }
 
 int AltimBretschneiderTcl::command( int argc, const char*const* argv ) {
-  Tcl& tcl = Tcl::instance();
 
   if ( argc == 3) {
     if(strcasecmp(argv[1], "setDebug") == 0) {
@@ -115,6 +122,47 @@ int AltimBretschneiderTcl::command( int argc, const char*const* argv ) {
     }
   }
   return TclObject::command(argc, argv);
+}
+
+AltimetryParametricTcl::AltimetryParametricTcl()
+: AltimetryTcl()
+{
+}
+
+int AltimetryParametricTcl::command( int argc, const char*const* argv ) {
+
+  if ( argc == 4) {
+    if(strcasecmp(argv[1], "insertValue") == 0) {
+      double v_range = atof(argv[2]);
+      double v_alt = atof(argv[3]);
+      insertValue( v_range, v_alt );
+
+      if (debug) 
+        std::cout << "AltimetryParametricTcl::command() insertValue called = " << v_range << " " << v_alt << std::endl;
+
+      return TCL_OK;
+    }
+  } else if ( argc == 3) {
+    if(strcasecmp(argv[1], "removeValue") == 0) {
+      double v_range = atof(argv[2]);
+      eraseValue( v_range );
+
+      if (debug) 
+        std::cout << "AltimetryParametricTcl::command() removeValue called = " << v_range << std::endl;
+
+      return TCL_OK;
+    } else if(strcasecmp(argv[1], "setDebug") == 0) {
+      int tmp_int = atoi(argv[2]);
+      bool tmp_debug = tmp_int > 0 ? true : false;
+      woss::Altimetry::setDebug(tmp_debug);
+
+      if (debug) 
+        std::cout << "AltimetryParametricTcl::command() setDebug called = " << tmp_debug << std::endl;
+
+      return TCL_OK;
+    }
+  }
+  return AltimetryTcl::command(argc, argv);
 }
 
 #endif // WOSS_NS_MIRACLE_SUPPORT

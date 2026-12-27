@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   woss-manager.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::WossManager, woss::WossManagerResDb and woss::WossManagerResDbMT classes
+ * @brief Provides the interface for woss::WossManager, woss::WossManagerResDb and woss::WossManagerResDbMT classes
  *
  * Provides the interface for woss::WossManager, woss::WossManagerResDb and woss::WossManagerResDbMT classes
  */
@@ -39,6 +39,7 @@
 #include <mutex>
 #include <shared_mutex>
 #include <condition_variable>
+#include <thread-pool-definitions.h>
 #endif // defined (WOSS_MULTITHREAD)
 #include <utility>
 #include <vector>
@@ -81,7 +82,7 @@ namespace woss {
   using TimeArrVector = std::vector< std::unique_ptr<TimeArr> >;
 
   /**
-  * \brief Abstract class that interfaces Pressure or TimeArr requests from user layer
+  * @brief Abstract class that interfaces Pressure or TimeArr requests from user layer
   *
   * WossManager interfaces the user with the whole library. Every request for Pressure or TimeArr
   * should be done to this class. Logical inteligence for planning CPU load,  multi-frequency and multi-run channel simulations 
@@ -102,8 +103,8 @@ namespace woss {
     * Returns a shared_ptr to a valid and properly initialized woss::Woss object. 
     * @param tx const reference to a valid CoordZ object ( transmitter )
     * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @returns std::shared_ptr to a valid Woss instance
     **/
     virtual std::shared_ptr<Woss> getActiveWoss( const CoordZ& tx, const CoordZ& rx, double start_frequency, double end_frequency );
@@ -112,18 +113,18 @@ namespace woss {
     * Deletes a woss::Woss object for given params
     * @param tx const reference to a valid CoordZ object ( transmitter )
     * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @returns reference to *this
     **/
     virtual WossManager& eraseActiveWoss( const CoordZ& tx, const CoordZ& rx, double start_frequency, double end_frequency ) = 0;
 
     /**
     * Returns a valid unique_ptr<Pressure> for given parameters
-    * @param tx const reference to a valid CoordZ object ( transmitter )
-    * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param tx_coordz const reference to a valid CoordZ object ( transmitter )
+    * @param rx_coordz const reference to a valid CoordZ object ( receiver )
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a valid Time object
     * @returns std::unique_ptr to a valid Pressure object
     **/
@@ -131,10 +132,10 @@ namespace woss {
 
     /**
     * Returns a valid Pressure* for given parameters
-    * @param tx const reference to a valid CoordZ object ( transmitter )
-    * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param tx_coordz const reference to a valid CoordZ object ( transmitter )
+    * @param rx_coordz const reference to a valid CoordZ object ( receiver )
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a valid Time object
     * @returns std::unique_ptr to a valid Pressure object
     **/
@@ -143,8 +144,8 @@ namespace woss {
     /**
     * Returns a valid vector of Pressure* for given parameters
     * @param coordinates const reference to a valid CoordZPairVect
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a valid Time object
     * @returns valid PressureVector
     **/
@@ -153,8 +154,8 @@ namespace woss {
     /**
     * Returns a valid vector of Pressure* for given parameters
     * @param coordinates const reference to a valid CoordZPairVect
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value seconds after start time
     * @returns valid PressureVector
     **/
@@ -162,10 +163,10 @@ namespace woss {
 
     /**
     * Returns a valid TimeArr* for given parameters
-    * @param tx const reference to a valid CoordZ object ( transmitter )
-    * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param tx_coordz const reference to a valid CoordZ object ( transmitter )
+    * @param rx_coordz const reference to a valid CoordZ object ( receiver )
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a valid Time object
     * @returns std::unique_ptr to a valid TimeArr object
     **/
@@ -173,10 +174,10 @@ namespace woss {
 
     /**
     * Returns a valid TimeArr* for given parameters
-    * @param tx const reference to a valid CoordZ object ( transmitter )
-    * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param tx_coordz const reference to a valid CoordZ object ( transmitter )
+    * @param rx_coordz const reference to a valid CoordZ object ( receiver )
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a valid Time object
     * @returns std::unique_ptr to a valid TimeArr object
     **/
@@ -185,8 +186,8 @@ namespace woss {
     /**
     * Returns a valid vector of TimeArr* for given parameters
     * @param coordinates const reference to a valid CoordZPairVect
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a Time object
     * @returns valid TimeArrVector
     **/
@@ -195,8 +196,8 @@ namespace woss {
     /**
     * Returns a valid vector of TimeArr* for given parameters
     * @param coordinates const reference to a valid CoordZPairVect
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value number of seconds after start time
     * @returns valid TimeArrVector
     **/
@@ -222,15 +223,51 @@ namespace woss {
     **/
     WossManager& setWossCreator( const std::shared_ptr<WossCreator>& ptr ) { woss_creator = ptr; return *this; }
 
-    void setTimeEvolutionActiveFlag( bool flag ) { is_time_evolution_active = flag; }
+    /**
+    * Sets the time evolution active flag
+    * @param flag time evolution active flag
+    * @return reference to <b>*this</b>
+    **/
+    WossManager& setTimeEvolutionActiveFlag( bool flag ) { is_time_evolution_active = flag; return *this; }
 
-    void setDebugFlag( bool flag ) { debug = flag; }
+    /**
+    * Sets the debug flag
+    * @param flag debug flag
+    * @return reference to <b>*this</b>
+    **/
+    WossManager& setDebugFlag( bool flag ) { debug = flag; return *this; }
+
+    /**
+    * Sets the receiver-window averaging flag for TimeArr extraction
+    * @param flag true if getWossTimeArr must average over the whole receiver depths/ranges window, false for point extraction
+    * @return reference to <b>*this</b>
+    **/
+    WossManager& setTimeArrAvgFlag( bool flag ) { is_time_arr_avg = flag; return *this; }
+
+    /**
+    * Sets the receiver-window averaging flag for Pressure extraction
+    * @param flag true if getWossPressure must average over the whole receiver depths/ranges window, false for point extraction
+    * @return reference to <b>*this</b>
+    **/
+    WossManager& setPressureAvgFlag( bool flag ) { is_pressure_avg = flag; return *this; }
 
     std::shared_ptr<WossCreator> getWossCreator() const { return woss_creator; }
     
     bool getTimeEvolutionActiveFlag() const { return (bool)is_time_evolution_active; }
     
     bool getDebugFlag() const { return (bool)debug; }
+
+    /**
+    * Gets the receiver-window averaging flag for TimeArr extraction
+    * @returns true if getWossTimeArr averages over the receiver window, false otherwise
+    **/
+    bool getTimeArrAvgFlag() const { return (bool)is_time_arr_avg; }
+
+    /**
+    * Gets the receiver-window averaging flag for Pressure extraction
+    * @returns true if getWossPressure averages over the receiver window, false otherwise
+    **/
+    bool getPressureAvgFlag() const { return (bool)is_pressure_avg; }
 
     protected:
 
@@ -249,11 +286,21 @@ namespace woss {
     bool is_time_evolution_active;
 
     /**
+    * Receiver-window averaging flag for TimeArr extraction (false = point extraction, true = full receiver-window average)
+    **/
+    bool is_time_arr_avg;
+
+    /**
+    * Receiver-window averaging flag for Pressure extraction (false = point extraction, true = full receiver-window average)
+    **/
+    bool is_pressure_avg;
+
+    /**
     * Returns a pointer to a properly initialized Woss, for storage purposes. 
     * @param tx const reference to a valid CoordZ object ( transmitter )
     * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @returns std::shared_ptr to a valid Woss object
     **/
     virtual std::shared_ptr<Woss> getWoss( const CoordZ& tx, const CoordZ& rx, double start_frequency, double end_frequency ) = 0;
@@ -262,7 +309,7 @@ namespace woss {
 
 
   /**
-  * \brief Abstract class that implements WossManager. It adds computed results dbs control
+  * @brief Abstract class that implements WossManager. It adds computed results dbs control
   *
   * WossManagerResDb adds control over optional computed dbs control. If dbs are present and valid requested TimeArr
   * or Pressure is returned, no channel simulator is run
@@ -277,10 +324,10 @@ namespace woss {
 
     /**
     * Returns a valid unique_ptr<Pressure> for given parameters
-    * @param tx const reference to a valid CoordZ object ( transmitter )
-    * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param tx_coordz const reference to a valid CoordZ object ( transmitter )
+    * @param rx_coordz const reference to a valid CoordZ object ( receiver )
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a valid Time object
     * @returns std::unique_ptr to a valid Pressure object
     **/
@@ -288,10 +335,10 @@ namespace woss {
     
     /**
     * Returns a valid TimeArr for given parameters
-    * @param tx const reference to a valid CoordZ object ( transmitter )
-    * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param tx_coordz const reference to a valid CoordZ object ( transmitter )
+    * @param rx_coordz const reference to a valid CoordZ object ( receiver )
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a valid Time& object
     * @returns std::unique_ptr to a valid TimeArr object
     **/
@@ -386,9 +433,9 @@ namespace woss {
   static constexpr inline int MAX_TOTAL_THREADS = 32;
 
   /**
-  * \brief Multi-threaded extension of WossManagerResDb
+  * @brief Multi-threaded extension of WossManagerResDb
   *
-  * WossManagerResDbMT is a multi-threaded extension of WossManagerResDb. It uses the std c++ multithread library</b>.
+  * WossManagerResDbMT is a multi-threaded extension of WossManagerResDb. It uses the std c++ multithread library.
   * This class is optimized for multi-processor cpu.<b>Don't use it if a multi-processor cpu is not installed</b>.
   * <i>Please notice that simulation will suffer an heavy time penalty if a result db is used and Woss objects 
   * are not run</i>. This is due to the thread creation and synchronization overhead. Therefore no multi-thread should
@@ -407,10 +454,10 @@ namespace woss {
 
     /**
     * Returns a valid Pressure for given parameters
-    * @param tx const reference to a valid CoordZ object ( transmitter )
-    * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param tx_coordz const reference to a valid CoordZ object ( transmitter )
+    * @param rx_coordz const reference to a valid CoordZ object ( receiver )
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a valid Time object
     * @returns std::unique_ptr to a valid Pressure object
     **/
@@ -418,10 +465,10 @@ namespace woss {
     
     /**
     * Returns a valid Pressure for given parameters
-    * @param tx const reference to a valid CoordZ object ( transmitter )
-    * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param tx_coordz const reference to a valid CoordZ object ( transmitter )
+    * @param rx_coordz const reference to a valid CoordZ object ( receiver )
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value number of seconds after start time
     * @returns std::unique_ptr to a valid Pressure object
     **/
@@ -430,10 +477,10 @@ namespace woss {
 
     /**
     * Returns a valid TimeArr for given parameters
-    * @param tx const reference to a valid CoordZ object ( transmitter )
-    * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param tx_coordz const reference to a valid CoordZ object ( transmitter )
+    * @param rx_coordz const reference to a valid CoordZ object ( receiver )
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a valid Time object
     * @returns std::unique_ptr to a valid TimeArr object
     **/
@@ -441,10 +488,10 @@ namespace woss {
 
     /**
     * Returns a valid TimeArr for given parameters
-    * @param tx const reference to a valid CoordZ object ( transmitter )
-    * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param tx_coordz const reference to a valid CoordZ object ( transmitter )
+    * @param rx_coordz const reference to a valid CoordZ object ( receiver )
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value number of seconds after start time
     * @returns std::unique_ptr to a valid TimeArr object
     **/
@@ -454,8 +501,8 @@ namespace woss {
     /**
     * Returns a valid vector of Pressure* for given parameters
     * @param coordinates const reference to a valid CoordZPairVect
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a valid Time object
     * @returns valid PressureVector
     **/
@@ -464,8 +511,8 @@ namespace woss {
     /**
     * Returns a valid vector of Pressure* for given parameters
     * @param coordinates const reference to a valid CoordZPairVect
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value number of seconds after start time
     * @returns valid PressureVector
     **/
@@ -474,8 +521,8 @@ namespace woss {
     /**
     * Returns a valid vector of TimeArr* for given parameters
     * @param coordinates const reference to a valid CoordZPairVect
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value const reference to a valid Time object
     * @returns valid TimeArrVector
     **/
@@ -484,8 +531,8 @@ namespace woss {
     /**
     * Returns a valid vector of TimeArr* for given parameters
     * @param coordinates const reference to a valid CoordZPairVect
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @param time_value number of seconds after start time
     * @returns valid TimeArrVector
     **/
@@ -495,8 +542,9 @@ namespace woss {
     * Sets the number of concurrent threads. If <i>number</i> < 0 multi-threading is disabled. 
     * If <i>number</i> = 0 the thread number is automatically handled.
     * @param number number of concurrent threads
+    * @return reference to <b>*this</b>
     **/
-    void setConcurrentThreads( unsigned int number ) { concurrent_threads = number; checkConcurrentThreads(); }
+    WossManagerResDbMT& setConcurrentThreads( unsigned int number ) { concurrent_threads = number; checkConcurrentThreads(); return *this; }
 
     /**
     * Gets the number of concurrent threads
@@ -508,8 +556,9 @@ namespace woss {
     * Sets the usage of woss::ThreadPool or std::async for multithread operation
     * 
     * @param flag true if woss::ThreadPool has to be used, false otherwise
+    * @return reference to <b>*this</b>
     **/
-    void setUseThreadPoolFlag (bool flag ) { use_thread_pool = flag; }
+    WossManagerResDbMT& setUseThreadPoolFlag (bool flag ) { use_thread_pool = flag; return *this; }
 
     /**
     * Gets the usage of woss::ThreadPool flag, which configures the multithread operation
@@ -525,11 +574,20 @@ namespace woss {
     * in order to wait for simulation completion.
     **/
     struct ThreadCondSignal {
+
+      ThreadCondSignal() : mutex(), condition(), finished(false) {}
+
       std::mutex mutex;
       std::condition_variable condition;
+
+      /**
+      * Completion flag: set to <i>true</i> by the running thread once results
+      * have been collected and inserted, right before notifying all waiters
+      **/
+      bool finished;
     };
 
-    using ActiveWoss = std::map< std::shared_ptr<Woss>, std::unique_ptr<ThreadCondSignal> >;
+    using ActiveWoss = std::map< std::shared_ptr<Woss>, std::shared_ptr<ThreadCondSignal> >;
     using AWIter = ActiveWoss::iterator;
     using AWRIter = ActiveWoss::reverse_iterator;
     using AWCIter = ActiveWoss::const_iterator;
@@ -559,6 +617,19 @@ namespace woss {
     * Flag that configures multithread ops, either with woss::ThreadPool or with the usage of std::async 
     **/
     bool use_thread_pool;
+
+    /**
+    * Lazily created persistent woss::ThreadPool, reused across vector calls
+    * while use_thread_pool is true. Sized to min(concurrent_threads, number
+    * of coordinate pairs) at creation; recreated when the required size
+    * changes.
+    **/
+    std::unique_ptr<ThreadPool> thread_pool;
+
+    /**
+    * Mutex protecting the lazy creation/destruction of thread_pool
+    **/
+    std::mutex thread_pool_mutex;
     
     /**
     * Sets concurrent_threads valid range

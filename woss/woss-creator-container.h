@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss-creator-container.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::WossCreatorContainer class
+ * @brief Provides the interface for woss::WossCreatorContainer class
  *
  * Provides the interface for woss::WossCreatorContainer class
  */
@@ -45,7 +45,7 @@
 namespace woss {
 
   /**
-  * \brief Initial set up of a transducer
+  * @brief Initial set up of a transducer
   *
   * Struct that stores the Transducer's type name, its vertical beam pattern initial rotation, multiplicative and additive
   * constants.
@@ -55,7 +55,9 @@ namespace woss {
     /**
     * Default constructor
     * @param name transducer's type name
-    * @param rot initial rotation [decimal degrees]
+    * @param bearing bearing measured in <i>radians</i>
+    * @param vert_rot vertical rotation [decimal degrees]
+    * @param horiz_rot horizontal rotation [decimal degrees]
     * @param mult multiplicative constant
     * @param add additive constant
     **/     
@@ -104,7 +106,7 @@ namespace woss {
   };
 
   /**
-  * \brief Class that stores WossCreator parameters
+  * @brief Class that stores WossCreator parameters
   *
   * WossCreatorContainer provides interface for storing and retrieving custom WossCreator data, indexed by 
   * transmitter and receiver std::shared_ptr<woss::Location>
@@ -200,7 +202,6 @@ namespace woss {
     * @param data const reference to a Data object to be inserted
     * @param tx const reference to a std::shared_ptr to a valid transmitter Location
     * @param rx const reference to a std::shared_ptr to a valid receiver Location
-    * @return <i>true</i> if it's empty, <i>false</i> otherwise
     **/
     void replace( const Data& data, const std::shared_ptr<Location>& tx, const std::shared_ptr<Location>& rx );
 
@@ -209,7 +210,6 @@ namespace woss {
     * @param data const reference to a Data object to be inserted
     * @param tx const reference to a valid transmitter CoordZ
     * @param rx const reference to a valid receiver CoordZ
-    * @return <i>true</i> if it's empty, <i>false</i> otherwise
     **/
     void replace( const Data& data, const CoordZ& tx, const CoordZ& rx );
 
@@ -263,6 +263,7 @@ namespace woss {
     * to the given receiver coordinates. An iterator to the relative end of the InnerContainer 
     * is returned if no coordinates are found
     * @param coordinates a const reference to a valid receiver CoordZ
+    * @param iter a const reference to a valid DataContainer iterator
     * @return a DataContainer::iterator
     */
     ICIter find( const CoordZ& coordinates, const DCIter& iter );
@@ -421,7 +422,7 @@ namespace woss {
  
   template< typename Data >
   inline Data WossCreatorContainer< Data >::get( const std::shared_ptr<Location>& tx, const std::shared_ptr<Location>& rx ) const { 
-    auto it = const_cast< typename WossCreatorContainer< Data >::DataContainer& >(data_container).find( tx );
+    auto it = data_container.find( tx );
     bool tx_changed_to_all_locations = false;
 
     if ( tx != ALL_LOCATIONS ) {
@@ -430,7 +431,7 @@ namespace woss {
           std::cout << "WossCreatorContainer::get() no tx location found = " << *tx 
                     << "; trying ALL_LOCATIONS"<< std::endl;
 
-        it = const_cast< typename WossCreatorContainer< Data >::DataContainer& >(data_container).find( ALL_LOCATIONS );
+        it = data_container.find( ALL_LOCATIONS );
         tx_changed_to_all_locations = true;
       }
 

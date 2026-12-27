@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss-manager-simple.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::WossManagerSimple class
+ * @brief Provides the interface for woss::WossManagerSimple class
  *
  * Provides the interface for the woss::WossManagerSimple class
  */
@@ -43,7 +43,7 @@
 namespace woss {
 
   /**
-  * \brief simple template extension of WossManagerResDb or WossManagerResDbMT
+  * @brief simple template extension of WossManagerResDb or WossManagerResDbMT
   *
   * WossManagerSimple is a simple but functional template extension of WossManagerResDb or WossManagerResDbMT. 
   * It creates a Woss for every tx-rx pair. No memory management is done. In simulation with high mobility rate, 
@@ -120,8 +120,8 @@ namespace woss {
     * Returns a pointer to a properly initialized Woss, for storage purposes
     * @param tx const reference to a valid CoordZ object ( transmitter )
     * @param rx const reference to a valid CoordZ object ( receiver )
-    * @param start_freq start frequency [Hz]
-    * @param end_freq end frequency [Hz]
+    * @param start_frequency start frequency [Hz]
+    * @param end_frequency end frequency [Hz]
     * @returns pointer to a valid Woss object
     **/
     virtual std::shared_ptr<Woss> getWoss( const CoordZ& tx, const CoordZ& rx, double start_frequency, double end_frequency ) override; 

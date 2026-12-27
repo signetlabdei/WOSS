@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -19,7 +19,7 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 
-EXTRA_DIST = BTech_BT_1RCL_20kHz.png BTech_BT_1RCL_20kHz.eps \
+EXTRA_DIST = CMakeLists.txt BTech_BT_1RCL_20kHz.png BTech_BT_1RCL_20kHz.eps \
              BTech_BT_1RCL_25kHz.eps BTech_BT_1RCL_25kHz.png BTech_BT_1RCL_30kHz.eps \
              BTech_BT_1RCL_30kHz.png BTech_BT_25UF_20kHz.eps BTech_BT_25UF_20kHz.png BTech_BT_25UF_25kHz.eps \
              BTech_BT_25UF_25kHz.png BTech_BT_25UF_30kHz.eps BTech_BT_25UF_30kHz.png BTech_BT_2RCL_20kHz.eps \
@@ -43,6 +43,13 @@ EXTRA_DIST = BTech_BT_1RCL_20kHz.png BTech_BT_1RCL_20kHz.eps \
              bezier_Neptune_T216.eps bezier_Neptune_T216.png bezier_Neptune_T217.eps bezier_Neptune_T217.png \
              bezier_Neptune_T218.eps bezier_Neptune_T218.png bezier_Neptune_T54.eps bezier_Neptune_T54.png \
              bezier_RESON_TC1026.eps bezier_RESON_TC1026.png msq10d.eps msq10d.gif msqsub.eps msqsub.gif \
-	     altimetry_bret_T1.eps altimetry_bret_T1.png woss_db_diagram.eps woss_db_diagram.gif
+	           altimetry_bret_T1.eps altimetry_bret_T1.png woss_db_diagram.png \
+             bellhop_2D_shd.png bellhop_2D_ssp.png bellhop_3D_shd.png bellhop_3D_shd3d_iso.png bellhop_3D_shd3d_solid.png \
+             bellhop_3D_shd3d_solid_views.png \
+             uwc_bellhop_2D_shd.png uwc_bellhop_3D_ati.png uwc_bellhop_3D_ati_2.png uwc_bellhop_3D_bty.png \
+             uwc_bellhop_3D_bty_2.png uwc_bellhop_3D_shd.png uwc_bellhop_3D_shd3d_iso.png \
+             uwc_bellhop_3D_shd3d_solid.png uwc_bellhop_3D_shd3d_solid_views.png \
+             bellhop_2D_shd_jul.png bellhop_2D_shd_mar.png \
+             woss_readme_banner.png
 
 

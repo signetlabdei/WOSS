@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -28,7 +28,7 @@
  * @file   ssp-woa2005-db.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::SspWoa2005Db class
+ * @brief Provides the interface for woss::SspWoa2005Db class
  *
  * Provides the interface for the woss::SspWoa2005Db class
  */
@@ -102,7 +102,7 @@ namespace woss {
   };
 
   /**
-  * \brief WossDb for the custom made NetCDF WOA2005 SSP database
+  * @brief WossDb for the custom made NetCDF WOA2005 SSP database
   *
   * WossDb for the custom made NetCDF WOA2005 SSP database
   */
@@ -147,9 +147,9 @@ namespace woss {
     /**
     * Returns a std::unique_ptr to a heap-based SSP for given coordinates and date time if both present in the database.
     * <b>User is responsible of pointer's ownership</b>
-    * @param coords const reference to a valid Coord object
     * @param time const reference to a valid Time object
     * @param ssp_depth_precision ssp depth precision [m]
+    * @param coordinates const reference to a valid Coord object
     * @return std::unique_ptr to a <i>valid</i> SSP if coordinates and time date are found, <i>not valid</i> otherwise
     **/  
     virtual std::unique_ptr<SSP> getValue( const Coord& coordinates, const Time& time, long double ssp_depth_precision ) const override;

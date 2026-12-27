@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   sediment-definitions.h
  * @author Federico Guerra
  *
- * \brief  Definitions and library for woss::Sediment class 
+ * @brief  Definitions and library for woss::Sediment class 
  *
  * Definitions and library for surficial sediment
  */
@@ -45,8 +45,13 @@ namespace woss {
 
   using Deck41Types = std::pair < int , int >;
 
+  enum class SedimentReqType {
+    SEDIMENT_REQ_TYPE_BOTTOM = 0,
+    SEDIMENT_REQ_TYPE_TOP
+  };
+
   /**
-  * \brief Surficial sediment geoacoustic parameters definitions
+  * @brief Surficial sediment geoacoustic parameters definitions
   *
   * The Sediment class provide an interface for creating and manipulating surficialg eoacoustic parameters.
   * 
@@ -509,7 +514,7 @@ namespace woss {
 
   inline std::ostream& operator<<(std::ostream& os, const Sediment& instance ) {
     os << "Sediment type = " << instance.type << "; velocity_c = " << instance.vel_c << "; velocity_s = " << instance.vel_s << "; density = " << instance.density
-       << "; attenuation_c = " << instance.att_c << "; attenuation_s = " << instance.att_s;
+       << "; attenuation_c = " << instance.att_c << "; attenuation_s = " << instance.att_s << "; depth = " << instance.depth << "; valid = " << instance.isValid();
     return os;
   }
 
@@ -531,7 +536,7 @@ namespace woss {
   ///////////////  
     
   /**
-  * \brief Gravel type implementation
+  * @brief Gravel type implementation
   * 
   * Literature gravel implementation
   **/
@@ -552,7 +557,7 @@ namespace woss {
 
 
   /**
-  * \brief Sand type implementation
+  * @brief Sand type implementation
   * 
   * Literature sand implementation
   **/
@@ -566,7 +571,7 @@ namespace woss {
 
 
   /**
-  * \brief Silt type implementation
+  * @brief Silt type implementation
   * 
   * Literature silt implementation
   **/
@@ -587,7 +592,7 @@ namespace woss {
 
 
   /**
-  * \brief Clay type implementation
+  * @brief Clay type implementation
   * 
   * Literature clay implementation
   **/
@@ -601,7 +606,7 @@ namespace woss {
 
 
   /**
-  * \brief Ooze type implementation
+  * @brief Ooze type implementation
   * 
   * Literature ooze implementation
   **/
@@ -615,7 +620,7 @@ namespace woss {
 
 
   /**
-  * \brief Mud type implementation
+  * @brief Mud type implementation
   * 
   * Literature mud implementation
   **/
@@ -636,7 +641,7 @@ namespace woss {
 
 
   /**
-  * \brief Rocks type implementation
+  * @brief Rocks type implementation
   * 
   * Literature rocks implementation
   *
@@ -652,7 +657,7 @@ namespace woss {
 
 
   /**
-  * \brief Organic type implementation
+  * @brief Organic type implementation
   * 
   * Literature organic implementation
   * 
@@ -668,7 +673,7 @@ namespace woss {
 
 
   /**
-  * \brief Deck41 nodules type implementation
+  * @brief Deck41 nodules type implementation
   * 
   * Literature Deck41 nodules implementation
   *
@@ -684,7 +689,7 @@ namespace woss {
 
 
   /**
-  * \brief Hard bottom type implementation
+  * @brief Hard bottom type implementation
   * 
   * Literature hard bottom implementation
   **/
@@ -693,6 +698,61 @@ namespace woss {
     public:
 
     SedimentHardBottom();
+
+  };
+
+
+  /**
+   * @brief Air halfspace implementation
+   *
+   * Very-low-density / very-low-speed air column used as the Bellhop top boundary.
+   * Geoacoustic values follow the Fortran ReadATI documentation in bellhop.md.
+   **/
+  class SedimentAir : public Sediment {
+
+    public:
+
+    /**
+    * Air halfspace constructor
+    * @param depth bottom depth [m]
+    **/
+    SedimentAir( double depth = 1.0 );
+
+  };
+
+
+  /**
+   * @brief Sea-ice halfspace implementation
+   *
+   * Sea ice over seawater used as the Bellhop top boundary.
+   **/
+  class SedimentIceSeaWater : public Sediment {
+
+    public:
+
+    /**
+    * Sea-ice (over seawater) constructor
+    * @param depth bottom depth [m]
+    **/
+    SedimentIceSeaWater( double depth = 1.0 );
+
+  };
+
+
+  /**
+   * @brief Fresh-ice halfspace implementation
+   *
+   * Fresh ice over fresh water used as the Bellhop top boundary.
+   **/
+  class SedimentIceFreshWater : public Sediment {
+
+    public:
+
+    /**
+    * Fresh-ice (over fresh water) constructor
+    * @param depth bottom depth [m]
+    **/
+    SedimentIceFreshWater( double depth = 1.0 );
 
   };
 

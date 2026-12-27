@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   sediment-deck41-db-logic-control.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::Deck41TypeTests class
+ * @brief Provides the interface for woss::Deck41TypeTests class
  *
  * Provides the interface for the woss::Deck41TypeTests class
  */
@@ -66,7 +66,7 @@ namespace woss {
 
 
   /**
-  * \brief Abstraction layer for database and data manipulation
+  * @brief Abstraction layer for database and data manipulation
   *
   * Deck41TypeTests helps SedimDeck41Db deciding what is the best DECK41 Sediment value to return.
   * To this purpose it provides 8 conditional tests

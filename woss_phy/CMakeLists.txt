@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2026 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -66,8 +66,15 @@ set(WOSS_PHY_SOURCES
 find_program(TCL2CPP_EXECUTABLE
     NAMES tcl2c++
     HINTS ${TCLCL_PATH}
-    REQUIRED
 )
+
+if(NOT TCL2CPP_EXECUTABLE)
+    message(FATAL_ERROR
+        "Could not find tcl2c++. "
+        "Install ns-allinone (it provides tcl2c++ under <ns-allinone>/bin) "
+        "or add it to PATH. Searched: PATH and ${TCLCL_PATH}."
+    )
+endif()
 
 set(TCL_FILES ${CMAKE_CURRENT_SOURCE_DIR}/uw-woss-phy-defaults.tcl)
 set(EMBEDDED_TCL_CC ${CMAKE_CURRENT_BINARY_DIR}/woss-phy-embeddedtcl.cc)
@@ -125,10 +132,16 @@ target_include_directories(WOSSPhy PUBLIC
     ${NS_PATH}/tools
     ${NS_PATH}/classifier
     ${NS_PATH}/mcast
+    ${NS_PATH}/diffusion3/lib
+    ${NS_PATH}/diffusion3/lib/main
+    ${NS_PATH}/diffusion3/lib/nr
+    ${NS_PATH}/diffusion3/ns
+    ${NS_PATH}/diffusion3/filter_core
+    ${NS_PATH}/asim
     ${TCLCL_PATH}
     ${OTCL_PATH}
     ${NSMIRACLE_PATH}
-    # Add NS MIRACLE include paths (equivalent to nsmiracle.m4 logic)
+    # Add NS MIRACLE include paths
     ${NSMIRACLE_PATH}/nsmiracle
     ${NSMIRACLE_PATH}/cbr
     ${NSMIRACLE_PATH}/ip
@@ -158,3 +171,52 @@ endif()
 
 # Link against libWOSS (WOSS uses PUBLIC for netCDF, so WOSSPhy gets them transitively)
 target_link_libraries(WOSSPhy PUBLIC WOSS)
+
+# ============================================================================
+# NS MIRACLE library linking
+# ============================================================================
+
+# Module directories
+set(NSMIRACLE_MODULES
+    nsmiracle cbr ip marq mobility mphy mmac
+    port tcp mll uwm
+)
+
+# Required libraries
+set(NSMIRACLE_LIBS
+    MiracleBasicMovement miraclecbr MiracleIp
+    miracleport Miracle mphy marq mmac
+    mll UwmStd UwmStdPhyBpskTracer
+)
+
+# Build the search hints: every module directory and its libtool .libs
+# subdirectory
+set(NSMIRACLE_SEARCH_HINTS "")
+foreach(module IN LISTS NSMIRACLE_MODULES)
+    list(APPEND NSMIRACLE_SEARCH_HINTS ${NSMIRACLE_PATH}/${module})
+    list(APPEND NSMIRACLE_SEARCH_HINTS ${NSMIRACLE_PATH}/${module}/.libs)
+endforeach()
+
+set(NSMIRACLE_LINK_LIBRARIES "")
+set(NSMIRACLE_MISSING_LIBRARIES "")
+foreach(lib IN LISTS NSMIRACLE_LIBS)
+    find_library(NSMIRACLE_${lib}_LIBRARY NAMES ${lib}
+        HINTS ${NSMIRACLE_SEARCH_HINTS}
+    )
+    if(NSMIRACLE_${lib}_LIBRARY)
+        list(APPEND NSMIRACLE_LINK_LIBRARIES ${NSMIRACLE_${lib}_LIBRARY})
+    else()
+        list(APPEND NSMIRACLE_MISSING_LIBRARIES ${lib})
+    endif()
+endforeach()
+
+if(NSMIRACLE_MISSING_LIBRARIES)
+    message(FATAL_ERROR
+        "NS MIRACLE support was requested but the following libraries were "
+        "not found under ${NSMIRACLE_PATH} (searched ${NSMIRACLE_PATH}/<module> "
+        "and ${NSMIRACLE_PATH}/<module>/.libs for each module): "
+        "${NSMIRACLE_MISSING_LIBRARIES}"
+    )
+endif()
+
+target_link_libraries(WOSSPhy PUBLIC ${NSMIRACLE_LINK_LIBRARIES})

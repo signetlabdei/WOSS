@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -57,6 +57,14 @@ WOSS/Creator/Database/Textual/Results/Pressure set debug          0
 WOSS/Creator/Database/Textual/Results/Pressure set woss_db_debug  0
 WOSS/Creator/Database/Textual/Results/Pressure set space_sampling 0
 
+WOSS/Creator/Database/Binary/Results/TimeArr set debug           0
+WOSS/Creator/Database/Binary/Results/TimeArr set woss_db_debug   0
+WOSS/Creator/Database/Binary/Results/TimeArr set space_sampling  0
+
+WOSS/Creator/Database/Binary/Results/Pressure set debug          0
+WOSS/Creator/Database/Binary/Results/Pressure set woss_db_debug  0
+WOSS/Creator/Database/Binary/Results/Pressure set space_sampling 0
+
 WOSS/Creator/Database/Textual/Bathymetry/UMT_CSV set debug                0
 WOSS/Creator/Database/Textual/Bathymetry/UMT_CSV set woss_db_debug        0
 #Invalid Data to be filled by user in its example
@@ -83,6 +91,10 @@ WOSS/Creator/Bellhop set frequency_step               0.0
 WOSS/Creator/Bellhop set total_range_steps            1.0
 WOSS/Creator/Bellhop set tx_min_depth_offset          0.0
 WOSS/Creator/Bellhop set tx_max_depth_offset          0.0
+WOSS/Creator/Bellhop set tx_min_x_offset              0.0
+WOSS/Creator/Bellhop set tx_max_x_offset              0.0
+WOSS/Creator/Bellhop set tx_min_y_offset              0.0
+WOSS/Creator/Bellhop set tx_max_y_offset              0.0
 WOSS/Creator/Bellhop set total_transmitters           1
 WOSS/Creator/Bellhop set total_rx_depths              1
 WOSS/Creator/Bellhop set rx_min_depth_offset          0.0
@@ -91,17 +103,33 @@ WOSS/Creator/Bellhop set total_rx_ranges              1
 WOSS/Creator/Bellhop set rx_min_range_offset          0.0
 WOSS/Creator/Bellhop set rx_max_range_offset          0.0
 WOSS/Creator/Bellhop set total_rays                   0.0
-WOSS/Creator/Bellhop set min_angle                    -10.0
-WOSS/Creator/Bellhop set max_angle                    10.0
+WOSS/Creator/Bellhop set min_angle                    -90.0
+WOSS/Creator/Bellhop set max_angle                    90.0
 WOSS/Creator/Bellhop set ssp_depth_precision          1.0e-6
-WOSS/Creator/Bellhop set normalized_ssp_depth_steps   20
+# Default disabled (-1): an already-normalized SSP matrix keeps its original depth matrix
+# (a non-normalized map degrades to a single-profile grid); set a realistic positive count to
+# resample any map onto an equally-spaced grid (one entry per step, clamped to
+# BellhopWoss::MAX_TRANSFORM_SSP_DEPTH_STEPS = 10000).
+WOSS/Creator/Bellhop set normalized_ssp_depth_steps   -1
 WOSS/Creator/Bellhop set box_depth                    -3000.0
 WOSS/Creator/Bellhop set box_range                    -3000.0
+WOSS/Creator/Bellhop set box_x_3d                     -1.0
+WOSS/Creator/Bellhop set box_y_3d                     -1.0
+WOSS/Creator/Bellhop set y_range_3d                   -1.0
+WOSS/Creator/Bellhop set y_steps_3d                   15
+WOSS/Creator/Bellhop set min_theta_rx_3d              -10.0
+WOSS/Creator/Bellhop set max_theta_rx_3d               10.0
+WOSS/Creator/Bellhop set theta_steps_rx_3d            3
+WOSS/Creator/Bellhop set min_beta_tx_3d              -10.0
+WOSS/Creator/Bellhop set max_beta_tx_3d               10.0
+WOSS/Creator/Bellhop set beta_steps_3d                3
 
 
 WOSS/Manager/Simple set debug                     0.0
 WOSS/Manager/Simple set is_time_evolution_active -1.0
 WOSS/Manager/Simple set space_sampling            0.0
+WOSS/Manager/Simple set is_time_arr_avg           0.0
+WOSS/Manager/Simple set is_pressure_avg           0.0
 
 
 WOSS/Controller set debug 0.0

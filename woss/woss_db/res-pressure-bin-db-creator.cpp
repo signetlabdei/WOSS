@@ -1,6 +1,7 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Regents of Patavina Technologies 
+ * Copyright (C) 2009 2027 Federico Guerra
+ * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
  *
@@ -23,7 +24,7 @@
  * @file   res-pressure-bin-db-creator.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::ResPressureBinDbCreator class
+ * @brief Provides the implementation of woss::ResPressureBinDbCreator class
  *
  * Provides the implementation of the woss::ResPressureBinDbCreator class
  */

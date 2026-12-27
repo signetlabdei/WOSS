@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   uw-woss-channel.cpp
  * @author Federico Guerra
  *
- * \brief  Provides the implementation of WossChannelModule class 
+ * @brief  Provides the implementation of WossChannelModule class 
  *
  * Provides the implementation of WossChannelModule class
  */
@@ -32,8 +32,8 @@
 
 #include <iostream>
 #include <iomanip>
+#include "uw-woss-channel.h"
 #include <mphy.h>
-#include <uw-woss-channel.h>
 #include <uw-woss-pkt-hdr.h>
 #include <definitions-handler.h>
 #include <time-arrival-definitions.h>
@@ -54,9 +54,16 @@ static class WossChannelModuleClass : public TclClass {
 } class_WossChannelModule_module;
 
 
-WossChannelModule::WossChannelModule() 
-: woss_manager(nullptr),
-  channel_estimator(nullptr)
+WossChannelModule::WossChannelModule()
+: channel_eq_snr_threshold_db(-100.0),
+  channel_symbol_resolution(-1.0),
+  channel_eq_time(-1.0),
+  channel_eq_attenuation_db(0.0),
+  channel_max_distance(-1.0),
+  woss_manager(nullptr),
+  channel_estimator(nullptr),
+  uw(),
+  chsap_vector()
 {
   bind("channel_symbol_resolution_", &channel_symbol_resolution);
   bind("channel_eq_time_", &channel_eq_time);
@@ -131,7 +138,7 @@ void WossChannelModule::recv(Packet* p, ChSAP* chsap) {
     channel_eq_attenuation_db = 0;
 
   if (debug_) 
-    cout << NOW << "  WossChannelModule::recv() freq " << ph->srcSpectralMask->getBandwidth()
+    cout << NOW << "  WossChannelModule::recv() freq " << ph->srcSpectralMask->getFreq()
          << "; bw " << ph->srcSpectralMask->getBandwidth() << "; Pt db " << 10.0*log10(ph->Pt)
          << "; noisespd_per hz " << noiseSPDdBperHz
          << "; noise_pow_db "<< noisepow_db
@@ -186,8 +193,7 @@ woss::CoordZPairVect WossChannelModule::computeCoordZPairVect( ChSAP* chsap ) {
 
     destPos = dynamic_cast< WossPosition* >( dest->getPosition() );
 
-    // HAS TO BE UNDERWATER!!!
-//     assert( destPos->getZ() < 0.0 );
+    assert( destPos );
 
     CoordZ rx_coordz = destPos->getLocation();
     

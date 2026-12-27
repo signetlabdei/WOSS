@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   definitions-handler.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::DefHandler class
+ * @brief Provides the interface for woss::DefHandler class
  *
  * Provides the interface for the woss::DefHandler class
  */
@@ -52,7 +52,7 @@
 namespace woss {
   
   /**
-  * \brief Class for managing dynamic instantiation of foundation classes
+  * @brief Class for managing dynamic instantiation of foundation classes
   *
   * woss::DefHandler is a class that handle the creation of dynamic 
   * instances of woss::SSP, woss::Sediment, woss::TimeArr, woss::Pressure, woss::RandomGenerator, woss::TimeReference, 
@@ -286,7 +286,7 @@ namespace woss {
   };
 
   /**
-  * \brief Singleton implementation of DefHandler class
+  * @brief Singleton implementation of DefHandler class
   *
   * Singleton implementation of DefHandler class
   */

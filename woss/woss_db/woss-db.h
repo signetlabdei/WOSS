@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   woss-db.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::WossDb class
+ * @brief Provides the interface for woss::WossDb class
  *
  * Provides the interface for the woss::WossDb class
  */
@@ -67,7 +67,7 @@ namespace woss {
 
 
   /**
-  * \brief Abstract class that provides the interface of databases
+  * @brief Abstract class that provides the interface of databases
   *
   * WossDb is the foundation of any database included in WOSS.
   * It has the tasks of opening, setting up and closing a connection do a database. Technology dependant issues should be 
@@ -93,7 +93,7 @@ namespace woss {
 
     /**
     * Sets the pathname (or custom network address) of database file
-    * @param name pathname database pathname
+    * @param pathname pathname database pathname
     **/
     void setDbName( const std::string& pathname ) { db_name = pathname; }
 
@@ -168,7 +168,7 @@ namespace woss {
   ///////////////////////////////////////////////////
 #ifdef WOSS_NETCDF_SUPPORT
   /**
-  * \brief NetCDF implementation of WossDb
+  * @brief NetCDF implementation of WossDb
   *
   * WossNetcdfDb is the NetCDF specialization of WossDb class. It sets up connection to the file and properly initializes 
   * a NcFile* pointer. NetCDF variables however are not superimposed by this class. User has the task to correctly create
@@ -215,7 +215,7 @@ namespace woss {
   
 
   /**
-  * \brief Textual implementation of WossDb
+  * @brief Textual implementation of WossDb
   *
   * WossNetcdfDb is the textual specialization of WossDb class. It sets up connection to the file and properly initializes 
   * a fstream object. No behaviour is superimposed by this class. User has the task to define method finalizeConnection()
@@ -257,7 +257,7 @@ namespace woss {
   /////// DATA TYPE INTERFACE /////////////////////////////
 
   /**
-  * \brief Data behaviour class for bathymetry database
+  * @brief Data behaviour class for bathymetry database
   *
   * WossBathymetryDb is the prototype of any bathymetry dabase in WOSS
   * @see BathyGebcoDb
@@ -288,7 +288,7 @@ namespace woss {
 
 
   /**
-  * \brief Data behaviour class for Sediment database
+  * @brief Data behaviour class for Sediment database
   *
   * WossSedimentDb is the prototype of any Sediment dabase in WOSS
   * @see SedimDeck41Db
@@ -304,7 +304,7 @@ namespace woss {
     /**
     * Inserts the given woss::Sediment value in the database for given coordinates
     * @param coordinates const reference to a valid woss::Coord object
-    * @param bathymetry_value const reference to woss::Sediment value to be inserted
+    * @param sediment_value const reference to woss::Sediment value to be inserted
     * @returns <i>true</i> if method was successful, <i>false</i> otherwise
     **/
     virtual bool insertValue( const Coord& coordinates, const Sediment& sediment_value ) = 0;
@@ -330,7 +330,7 @@ namespace woss {
 
 
   /**
-  * \brief Data behaviour class for SSP database
+  * @brief Data behaviour class for SSP database
   *
   * WossSSPDb is the prototype of any SSP dabase in WOSS
   * @see SspWoa2005Db
@@ -366,7 +366,7 @@ namespace woss {
 
 
   /**
-  * \brief Data behaviour class for storing calculated TimeArr
+  * @brief Data behaviour class for storing calculated TimeArr
   *
   * WossResTimeArrDb is the prototype of any class that implements a database database for calculated TimeArr
   * @see ResTimeArrTxtDb
@@ -386,6 +386,7 @@ namespace woss {
     * @param coord_tx const reference to a valid CoordZ object
     * @param coord_rx const reference to a valid CoordZ object
     * @param frequency used frequency [hz]
+    * @param time_value const reference to a valid woss::Time object
     * @return std::unique_ptr to a <i>valid</i> TimeArr if parameters are found, <i>not valid</i> otherwise
     **/  
     virtual std::unique_ptr<TimeArr> getValue( const CoordZ& coord_tx, const CoordZ& coord_rx, const double frequency, const Time& time_value ) const = 0;
@@ -396,6 +397,7 @@ namespace woss {
     * @param coord_rx const reference to a valid CoordZ object
     * @param frequency used frequency [hz]
     * @param channel computed TimeArr
+    * @param time_value const reference to a valid woss::Time object
     * @returns <i>true</i> if method was successful, <i>false</i> otherwise
     **/
     virtual bool insertValue( const CoordZ& coord_tx, const CoordZ& coord_rx, const double frequency, const Time& time_value, const TimeArr& channel ) = 0;
@@ -404,7 +406,7 @@ namespace woss {
 
 
   /**
-  * \brief Data behaviour class for storing calculated Pressure
+  * @brief Data behaviour class for storing calculated Pressure
   *
   * WossResPressDb is the prototype of any class that implements a database database for calculated Pressure
   * @see ResPressureTxtDb
@@ -423,6 +425,7 @@ namespace woss {
     * @param coord_tx const reference to a valid CoordZ object
     * @param coord_rx const reference to a valid CoordZ object
     * @param frequency used frequency [hz]
+    * @param time_value const reference to a valid woss::Time object
     * @return std::unique_ptr to a <i>valid</i> Pressure if parameters are found, <i>not valid</i> otherwise
     **/  
     virtual std::unique_ptr<Pressure> getValue( const CoordZ& coord_tx, const CoordZ& coord_rx, const double frequency, const Time& time_value ) const = 0;
@@ -433,6 +436,7 @@ namespace woss {
     * @param coord_rx const reference to a valid CoordZ object
     * @param frequency used frequency [hz]
     * @param pressure computed Pressure
+    * @param time_value const reference to a valid woss::Time object
     * @returns <i>true</i> if method was successful, <i>false</i> otherwise
     **/
     virtual bool insertValue( const CoordZ& coord_tx, const CoordZ& coord_rx, const double frequency, const Time& time_value,  const Pressure& pressure ) = 0;

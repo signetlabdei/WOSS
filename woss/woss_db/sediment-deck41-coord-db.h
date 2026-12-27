@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   sediment-deck41-coord-db.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::SedimDeck41CoordDb class
+ * @brief Provides the interface for woss::SedimDeck41CoordDb class
  *
  * Provides the interface for the woss::SedimDeck41CoordDb class
  */
@@ -80,7 +80,7 @@ namespace woss {
 
   
   /**
-  * \brief WossDb for custom made NetCDF DECK41 Sediment database
+  * @brief WossDb for custom made NetCDF DECK41 Sediment database
   *
   * SedimDeck41Db implements WossNetcdfDb for the custom made NetCDF DECK41 Sediment database
   **/
@@ -188,7 +188,7 @@ namespace woss {
 
     /**
     * Returns the index used by a NetCDF variable to get the DECK41 floortype integer value
-    * @param coordinates const reference to a valid Coord object
+    * @param coords pair vector from computeCoordZPairVect
     * @returns index value
     **/
     int getSedimIndex( const Coord& coords ) const;

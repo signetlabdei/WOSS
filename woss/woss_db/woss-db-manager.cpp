@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,19 +24,23 @@
  * @file   woss-db-manager.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::WossDbManager class
+ * @brief Provides the implementation of woss::WossDbManager class
  *
  * Provides the implementation of the woss::WossDbManager class
  */
 
 
 #include <cassert>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <fstream>
 #include <unordered_map>
 #include "woss-db.h"
 #include "woss-db-manager.h"
+
+
+static constexpr inline const char* CUSTOM_SSP_RANGE_ALL_TOKEN = "*";
 
 
 using namespace woss;
@@ -50,19 +54,23 @@ WossDbManager::WossDbManager()
   results_pressure_db(nullptr),
   debug(false),
   ccbathy_map(),
-  ccsediment_map(),
+  ccsediment_map_bottom(),
+  ccsediment_map_top(),
   ccssp_map(),
-  ccaltimetry_map()
+  ccaltimetry_map(),
+  ccaltimetry_values_map()
 {  
   WossDbManager::updateDebugFlag();
 }
 
 
 void WossDbManager::updateDebugFlag() {
-  ccsediment_map.setDebug(debug);
+  ccsediment_map_bottom.setDebug(debug);
+  ccsediment_map_top.setDebug(debug);
   ccbathy_map.setDebug(debug);
   ccssp_map.setDebug(debug);
   ccaltimetry_map.setDebug(debug);
+  ccaltimetry_values_map.setDebug(debug);
 }
 
 
@@ -87,6 +95,7 @@ bool WossDbManager::closeAllConnections() {
   return ( bathy_ok && sedim_ok && arrivals_ok && pressure_ok && ssp_ok );
 }
 
+
 std::unique_ptr<Altimetry> WossDbManager::getAltimetry( const CoordZ& tx_coord, const CoordZ& rx_coord ) const {
   if( debug ) 
     std::cout << "WossDbManager::getAltimetry() tx_coord = " << tx_coord << "; rx_coord = " << rx_coord 
@@ -104,25 +113,205 @@ std::unique_ptr<Altimetry> WossDbManager::getAltimetry( const CoordZ& tx_coord, 
 }
 
 
-std::unique_ptr<Sediment> WossDbManager::getSediment( const CoordZ& tx_coord, const CoordZ& rx_coord ) const {
+std::unique_ptr<Altimetry> WossDbManager::getAltimetry( const CoordZ& tx_coord, const CoordZ& rx_coord, int range_steps ) const {
+  if( debug ) 
+    std::cout << "WossDbManager::getAltimetry() tx_coord = " << tx_coord << "; rx_coord = " << rx_coord 
+              << "; range_steps = " << range_steps << "; ccaltimetry_values_map.size() = " << ccaltimetry_values_map.size() 
+              << std::endl;
 
-  if(debug) 
-    std::cout << "WossDbManager::getSediment() tx_coord = " << tx_coord << "; rx_coord = " << rx_coord 
-              << "; ccsediment_map.size() = " << ccsediment_map.size() << std::endl;
-  
-  if (ccsediment_map.empty() == false) {
-    auto opt = ccsediment_map.get( tx_coord, rx_coord );
+  // scalar circle-symmetry path.
+  if ( !ccaltimetry_values_map.empty() ) {
+    assert( range_steps > 0 );
 
-    if(debug && opt) 
-      std::cout << "WossDbManager::getSediment() sed found = " << *opt << std::endl;
+    const double D = tx_coord.getGreatCircleDistance( rx_coord );
+    const double beam_bearing = tx_coord.getInitialBearing( rx_coord );
 
-    if ( opt ) 
-      return (*opt)->clone();
+    auto altimetry = SDefHandler::instance().createAltimetry();
+
+    for ( int i = 0; i <= range_steps; ++i ) {
+      const double r = -D + ( 2.0 * D / range_steps ) * i;
+      Coord curr_coord;
+
+      if ( r == 0.0 )
+        curr_coord = tx_coord;
+      else if ( r == D )
+        curr_coord = rx_coord;
+      else
+        curr_coord = Coord(Coord::getCoordFromBearing( tx_coord, beam_bearing, r ));
+
+      // Resolve the stored radial value at this beam position. 
+      auto opt = ccaltimetry_values_map.get( tx_coord, curr_coord );
+
+      if ( opt ) {
+        if( debug ) 
+          std::cout << "WossDbManager::getAltimetry() i = " << i << "; beam_bearing = " << beam_bearing 
+                    << "; r = " << r << "; curr_coord = " << curr_coord << "; alt = " << *opt << std::endl;
+
+        altimetry->insertValue( r, *opt );
+      }
+    }
+
+    return altimetry;
   }
 
-  if ( !sediment_db ) {
-    std::cerr << "WossDbManager::getSediment() WARNING, no database nor custom Sediment was found for tx = " << tx_coord 
-              << "; rx_coord = " << rx_coord << std::endl;
+  // Legacy object-based fallback (ccaltimetry_map unchanged).
+  auto opt = ccaltimetry_map.get( tx_coord, rx_coord );
+
+  if ( opt )
+    return ( *opt )->clone();
+
+  return SDefHandler::instance().createAltimetry( Altimetry::createNotValid() );
+}
+
+
+Bathymetry
+WossDbManager::getAltimetryValue( const CoordZ& tx_coord, const CoordZ& rx_coord ) const {
+  if( debug ) 
+    std::cout << "WossDbManager::getAltimetryValue() tx_coord = " << tx_coord << "; rx_coord = " << rx_coord 
+              << "; ccaltimetry_values_map.size() = " << ccaltimetry_values_map.size() << std::endl;
+
+  if ( ccaltimetry_values_map.empty() )
+    return HUGE_VAL;
+
+  auto opt = ccaltimetry_values_map.get( tx_coord, rx_coord );
+
+  if ( opt ) 
+    return *opt;
+
+  return HUGE_VAL;
+}
+
+
+bool
+WossDbManager::setCustomAltimetryVal(const std::string &altimLine, const Coord& txCoord, double bearing)
+{
+  std::string altimetryTmp = altimLine;
+  std::string::size_type tmp;
+
+  int totalRanges = 0;
+
+  if (debug) {
+    std::cout << "WossDbManager::setCustomAltimetryVal() txCoord = " << txCoord 
+              << "; bearing = " << bearing << std::endl;
+  }
+
+  tmp = altimetryTmp.find ("|");
+  if (tmp == std::string::npos) {
+    std::cerr << "WossDbManager::setCustomAltimetryVal() " 
+              << "separator | not found, string parsed = " << altimetryTmp << std::endl;
+    return false;
+  }
+
+  std::string totRanges = altimetryTmp.substr (0, tmp);
+  altimetryTmp = altimetryTmp.substr (tmp + 1, altimetryTmp.npos);
+  totalRanges = std::atoi (totRanges.c_str ());
+
+  if (totalRanges <= 0) {
+    return false;
+  }
+
+  for (int cnt = 0; cnt < totalRanges; ++cnt) {
+    double range;
+    double alt;
+
+    tmp = altimetryTmp.find ("|");
+    if (tmp == std::string::npos) {
+      std::cerr << "WossDbManager::setCustomAltimetryVal() " 
+                << "cnt = " << cnt 
+                << "; separator | not found, string parsed:" << altimetryTmp << std::endl;
+
+      return false;
+    }
+
+    std::string rangeStr = altimetryTmp.substr (0, tmp);
+    altimetryTmp = altimetryTmp.substr (tmp + 1, altimetryTmp.npos);
+    range = std::atof (rangeStr.c_str ());
+
+    tmp = altimetryTmp.find ("|");
+    if ((tmp == std::string::npos) && (cnt != totalRanges - 1)) {
+      std::cerr << "WossDbManager::setCustomAltimetryVal() " 
+                << "cnt = " << cnt 
+                << "; separator | not found, string parsed:" << altimetryTmp << std::endl;
+      return false;
+    }
+
+    std::string altStr = altimetryTmp.substr (0, tmp);
+    altimetryTmp = altimetryTmp.substr (tmp + 1, altimetryTmp.npos);
+    alt = std::atof (altStr.c_str ());
+
+    if (debug) {
+      std::cout << "WossDbManager::setCustomAltimetryVal() " 
+                << " cnt = " << cnt << "; range = " << range 
+                << "; alt = " << alt << std::endl;
+    }
+
+    setCustomAltimetryVal(alt, txCoord, bearing, range);
+  }
+  return true;
+}
+
+
+bool WossDbManager::importCustomAltimetry( const std::string& filename, const Coord& tx_coord, double bearing ) {
+  std::ifstream altimetry_in ( filename.c_str() );
+  if ( ! altimetry_in.is_open() ) {
+    std::cerr << "WossDbManager::importCustomAltimetry() WARNING, no filename = " << filename << " was found for tx = " 
+              << tx_coord << "; bearing = " << bearing << std::endl;
+
+    return false;
+  }
+  bearing = normalizeBearing( bearing, CCAltimetryVal::DB_CDATA_ALL_MEDIUM_KEYS );
+  double curr_range;
+  double curr_alt;
+  
+  while( altimetry_in.good() ) {
+    altimetry_in >> curr_range;
+    altimetry_in >> curr_alt;
+    
+    if (debug) 
+      std::cout << "WossDbManager::importCustomAltimetry() range = " << curr_range << "; altimetry = " << curr_alt << std::endl;
+    
+    ccaltimetry_values_map[tx_coord][bearing][curr_range] = curr_alt;
+  }
+  return true;
+}
+
+
+std::unique_ptr<Sediment> WossDbManager::getSediment( const CoordZ& tx_coord, const CoordZ& rx_coord, SedimentReqType req_type ) const {
+
+  if(debug) 
+    std::cout << "WossDbManager::getSediment() tx_coord = " << tx_coord << "; rx_coord = " << rx_coord << "; req_type = " << static_cast<int>(req_type)
+              << "; ccsediment_map_bottom.size() = " << ccsediment_map_bottom.size() 
+              << "; ccsediment_map_top.size() = " << ccsediment_map_top.size() << std::endl;
+  
+  if (req_type == SedimentReqType::SEDIMENT_REQ_TYPE_BOTTOM) {
+    if (ccsediment_map_bottom.empty() == false) {
+      auto opt = ccsediment_map_bottom.get( tx_coord, rx_coord );
+
+      if(debug && opt) 
+        std::cout << "WossDbManager::getSediment() bottom sed found = " << *opt << std::endl;
+
+      if ( opt ) 
+        return (*opt)->clone();
+    }
+  }
+  else if (req_type == SedimentReqType::SEDIMENT_REQ_TYPE_TOP) {
+    if (ccsediment_map_top.empty() == false) {
+      auto opt = ccsediment_map_top.get( tx_coord, rx_coord );
+
+      if(debug && opt) 
+        std::cout << "WossDbManager::getSediment() top sed found = " << *opt << std::endl;
+
+      if ( opt ) 
+        return (*opt)->clone();
+    }
+  }
+
+  if ( ( sediment_db == nullptr ) || (req_type == SedimentReqType::SEDIMENT_REQ_TYPE_TOP) ) {
+
+    if ( ( sediment_db == nullptr ) && (req_type == SedimentReqType::SEDIMENT_REQ_TYPE_BOTTOM) ) {
+      std::cerr << "WossDbManager::getSediment() WARNING 2, no database nor custom Sediment was found for tx = " << tx_coord 
+                << "; rx_coord = " << rx_coord << "; req_type = " << static_cast<int>(req_type) << std::endl;
+    }
 
     return SDefHandler::instance().createSediment();
   }
@@ -131,20 +320,25 @@ std::unique_ptr<Sediment> WossDbManager::getSediment( const CoordZ& tx_coord, co
 }
 
 
-std::unique_ptr<Sediment> WossDbManager::getSediment( const CoordZ& tx_coord, const CoordZVector& rx_coordz_vector ) const { 
+std::unique_ptr<Sediment> WossDbManager::getSediment( const CoordZ& tx_coord, const CoordZVector& rx_coordz_vector, SedimentReqType req_type ) const { 
   std::unordered_map< std::string, std::vector<std::unique_ptr<Sediment> > > sedim_map;
 
-  if ( ccsediment_map.empty() ) 
+  if ( ccsediment_map_bottom.empty() && (req_type == SedimentReqType::SEDIMENT_REQ_TYPE_BOTTOM) ) 
     goto db_sediment;
+  else if ( ccsediment_map_top.empty() && (req_type == SedimentReqType::SEDIMENT_REQ_TYPE_TOP) )
+  {
+    return SDefHandler::instance().createSediment();
+  }
 
   for ( const auto& rx_coord : rx_coordz_vector ) {
-    auto ptr = getSediment( tx_coord, rx_coord );
+    auto ptr = getSediment( tx_coord, rx_coord, req_type );
     sedim_map[ptr->getType()].push_back(std::move(ptr));
   }
 
   if ( !sedim_map.empty() ) {
     if (debug) 
-      std::cout << "WossDbManager::getSediment() sedim_map.size() = " << sedim_map.size() << std::endl;
+      std::cout << "WossDbManager::getSediment() sedim_map.size() = " << sedim_map.size()
+                << "; req_type = " << static_cast<int>(req_type) << std::endl;
     
     int max_size = -1;
 
@@ -177,9 +371,9 @@ std::unique_ptr<Sediment> WossDbManager::getSediment( const CoordZ& tx_coord, co
 
   db_sediment:
   
-  if ( !sediment_db ) {
-    std::cerr << "WossDbManager::getSediment() WARNING, no database nor custom Sediment was found for tx = " << tx_coord 
-              << "; CoordZVector size = " << rx_coordz_vector.size() << std::endl;
+  if ( sediment_db == nullptr ) {
+    std::cerr << "WossDbManager::getSediment() WARNING 1, no database nor custom Sediment was found for tx = " << tx_coord 
+              << "; CoordZVector size = " << rx_coordz_vector.size() << "; req_type = " << static_cast<int>(req_type) << std::endl;
 
     return SDefHandler::instance().createSediment();
   }
@@ -362,6 +556,29 @@ bool WossDbManager::setCustomSSP(const std::string &sspString, const Coord& txCo
 }
 
 
+bool WossDbManager::parseCustomSSPRangeToken( const std::string& range_token, double& range ) {
+  if ( range_token == CUSTOM_SSP_RANGE_ALL_TOKEN ) {
+    range = CCSSP::DB_CDATA_ALL_INNER_KEYS;
+    return true;
+  }
+
+  const char* begin = range_token.c_str();
+  char* end = nullptr;
+  range = std::strtod( begin, &end );
+
+  if ( end == begin )
+    return false;
+
+  if ( *end != '\0' )
+    return false;
+
+  if ( ! std::isfinite( range ) )
+    return false;
+
+  return true;
+}
+
+
 bool WossDbManager::importCustomSSP( const std::string& filename, const Time& time, const Coord& tx_coord, double bearing ) {
   std::ifstream ssp_in ( filename.c_str() );
   if ( ! ssp_in.is_open() ) {
@@ -370,8 +587,10 @@ bool WossDbManager::importCustomSSP( const std::string& filename, const Time& ti
                 
     return false;
   }
+  bearing = normalizeBearing( bearing, CCSSP::DB_CDATA_ALL_MEDIUM_KEYS );
   std::string ssp_type;
   double range;
+  std::string range_token;
   double curr_depth;
   double curr_temp;
   double curr_press;
@@ -392,22 +611,31 @@ bool WossDbManager::importCustomSSP( const std::string& filename, const Time& ti
     double last_range = -HUGE_VAL;
     std::shared_ptr<SSP> curr_ptr;
 
-    while( ssp_in.good() ) {
-      ssp_in >> range;
-      if ( range <= 0.0 ) 
-        range = CCSSP::DB_CDATA_ALL_INNER_KEYS;
+    while ( ssp_in >> range_token ) {
+      if ( ! parseCustomSSPRangeToken( range_token, range ) ) {
+        std::cerr << "WossDbManager::importCustomSSP() invalid range token = " << range_token
+                  << " in filename = " << filename << "; aborting import" << std::endl;
+        return false;
+      }
 
       if ( last_range != range ) {
         last_range = range;
         curr_ptr = std::move(SDefHandler::instance().createSSP());
-        ccssp_map.insert( curr_ptr, tx_coord, bearing, range, time ); 
+        if ( ! ccssp_map.insert( curr_ptr, tx_coord, bearing, range, time ) ) {
+          std::cerr << "WossDbManager::importCustomSSP() non-adjacent re-entry of range token = " << range_token
+                    << " in filename = " << filename << "; aborting import" << std::endl;
+          return false;
+        }
       }
       
-      ssp_in >> curr_depth;
-      ssp_in >> curr_ssp;
+      if ( ! ( ssp_in >> curr_depth >> curr_ssp ) ) {
+        std::cerr << "WossDbManager::importCustomSSP() truncated data at range token = " << range_token
+                  << " in filename = " << filename << "; aborting import" << std::endl;
+        return false;
+      }
       
       if (debug) 
-        std::cout << "WossDbManager::importCustomSSP() range = " << range << "; depth = " << curr_depth << "; ssp value = " << curr_ssp << std::endl;
+        std::cout << "WossDbManager::importCustomSSP() range token = " << range_token << "; range = " << range << "; depth = " << curr_depth << "; ssp value = " << curr_ssp << std::endl;
         
       curr_ptr->insertValue( curr_depth, curr_ssp );
     }
@@ -416,22 +644,28 @@ bool WossDbManager::importCustomSSP( const std::string& filename, const Time& ti
     double last_range = -HUGE_VAL;
     std::shared_ptr<SSP> curr_ptr;
 
-    while( ssp_in.good() ) {
-      ssp_in >> range;
-      if ( range <= 0.0 ) 
-        range = CCSSP::DB_CDATA_ALL_INNER_KEYS;
+    while ( ssp_in >> range_token ) {
+      if ( ! parseCustomSSPRangeToken( range_token, range ) ) {
+        std::cerr << "WossDbManager::importCustomSSP() invalid range token = " << range_token
+                  << " in filename = " << filename << "; aborting import" << std::endl;
+        return false;
+      }
 
       if ( last_range != range ) {
         curr_ptr = std::move(SDefHandler::instance().createSSP());
         last_range = range;
-        ccssp_map.insert( curr_ptr, tx_coord, bearing, range, time );
+        if ( ! ccssp_map.insert( curr_ptr, tx_coord, bearing, range, time ) ) {
+          std::cerr << "WossDbManager::importCustomSSP() non-adjacent re-entry of range token = " << range_token
+                    << " in filename = " << filename << "; aborting import" << std::endl;
+          return false;
+        }
       }
 
-      ssp_in >> curr_depth;
-      ssp_in >> curr_temp;
-      ssp_in >> curr_sal;
-      ssp_in >> curr_press;
-      ssp_in >> curr_ssp;
+      if ( ! ( ssp_in >> curr_depth >> curr_temp >> curr_sal >> curr_press >> curr_ssp ) ) {
+        std::cerr << "WossDbManager::importCustomSSP() truncated data at range token = " << range_token
+                  << " in filename = " << filename << "; aborting import" << std::endl;
+        return false;
+      }
       
       if (debug) 
         std::cout << "WossDbManager::importCustomSSP() range = " << range << "; depth = " << curr_depth << "; temperature = " << curr_temp
@@ -444,20 +678,28 @@ bool WossDbManager::importCustomSSP( const std::string& filename, const Time& ti
     double last_range = -HUGE_VAL;
     std::shared_ptr<SSP> curr_ptr;
 
-    while( ssp_in.good() ) {
-      ssp_in >> range;
-      if ( range <= 0.0 ) 
-        range = CCSSP::DB_CDATA_ALL_INNER_KEYS;
+    while ( ssp_in >> range_token ) {
+      if ( ! parseCustomSSPRangeToken( range_token, range ) ) {
+        std::cerr << "WossDbManager::importCustomSSP() invalid range token = " << range_token
+                  << " in filename = " << filename << "; aborting import" << std::endl;
+        return false;
+      }
 
       if ( last_range != range ) {
         curr_ptr = std::move(SDefHandler::instance().createSSP());
         last_range = range;
-        ccssp_map.insert( curr_ptr, tx_coord, bearing, range, time );
+        if ( ! ccssp_map.insert( curr_ptr, tx_coord, bearing, range, time ) ) {
+          std::cerr << "WossDbManager::importCustomSSP() non-adjacent re-entry of range token = " << range_token
+                    << " in filename = " << filename << "; aborting import" << std::endl;
+          return false;
+        }
       }
 
-      ssp_in >> curr_temp;
-      ssp_in >> curr_sal;
-      ssp_in >> curr_press;
+      if ( ! ( ssp_in >> curr_temp >> curr_sal >> curr_press ) ) {
+        std::cerr << "WossDbManager::importCustomSSP() truncated data at range token = " << range_token
+                  << " in filename = " << filename << "; aborting import" << std::endl;
+        return false;
+      }
       
       if (debug) 
         std::cout << "WossDbManager::importCustomSSP() range = " << range << "; temperature = " << curr_temp << "; salinity = " << curr_sal
@@ -470,20 +712,28 @@ bool WossDbManager::importCustomSSP( const std::string& filename, const Time& ti
     double last_range = -HUGE_VAL;
     std::shared_ptr<SSP> curr_ptr;
 
-    while( ssp_in.good() ) {
-      ssp_in >> range;
-      if ( range <= 0.0 ) 
-        range = CCSSP::DB_CDATA_ALL_INNER_KEYS;
+    while ( ssp_in >> range_token ) {
+      if ( ! parseCustomSSPRangeToken( range_token, range ) ) {
+        std::cerr << "WossDbManager::importCustomSSP() invalid range token = " << range_token
+                  << " in filename = " << filename << "; aborting import" << std::endl;
+        return false;
+      }
 
       if ( last_range != range ) {
         curr_ptr = std::move(SDefHandler::instance().createSSP());
         last_range = range;
-        ccssp_map.insert( curr_ptr, tx_coord, bearing, range, time );
+        if ( ! ccssp_map.insert( curr_ptr, tx_coord, bearing, range, time ) ) {
+          std::cerr << "WossDbManager::importCustomSSP() non-adjacent re-entry of range token = " << range_token
+                    << " in filename = " << filename << "; aborting import" << std::endl;
+          return false;
+        }
       } 
 
-      ssp_in >> curr_depth;
-      ssp_in >> curr_temp;
-      ssp_in >> curr_sal;
+      if ( ! ( ssp_in >> curr_depth >> curr_temp >> curr_sal ) ) {
+        std::cerr << "WossDbManager::importCustomSSP() truncated data at range token = " << range_token
+                  << " in filename = " << filename << "; aborting import" << std::endl;
+        return false;
+      }
       
       if (debug) 
         std::cout << "WossDbManager::importCustomSSP() range = " << range << "; depth = " << curr_depth << "; temperature = " << curr_temp 
@@ -581,6 +831,7 @@ bool WossDbManager::importCustomBathymetry( const std::string& filename, const C
 
     return false;
   }
+  bearing = normalizeBearing( bearing, CCBathymetry::DB_CDATA_ALL_MEDIUM_KEYS );
   double curr_range;
   double curr_bathy;
   
@@ -596,7 +847,7 @@ bool WossDbManager::importCustomBathymetry( const std::string& filename, const C
   return true;
 }
 
-bool WossDbManager::setCustomSediment(const std::string &sedimentString, const Coord& txCoord, double bearing, double range) {
+bool WossDbManager::setCustomSediment(const std::string &sedimentString, const Coord& txCoord, double bearing, double range, SedimentReqType req_type) {
   std::string sedimentType;
   std::string sedimTmp = sedimentString;
   std::string::size_type tmp;
@@ -639,5 +890,5 @@ bool WossDbManager::setCustomSediment(const std::string &sedimentString, const C
 
   auto sediment = SDefHandler::instance().createSediment(sedimentType, param[0], param[1], param[2], param[3], param[4]);
 
-  return setCustomSediment(*sediment, txCoord, bearing, range);
+  return setCustomSediment(*sediment, txCoord, bearing, range, req_type);
 }

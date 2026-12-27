@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   sediment-definitions.cpp
  * @author Federico Guerra
  *
- * \brief  Implementation of woss::Sediment class 
+ * @brief  Implementation of woss::Sediment class 
  *
  * Implementation of Sediment class
  */
@@ -98,7 +98,7 @@ const Sediment woss::operator/( const Sediment& left, const double right ) {
 
   sstream.str("");
   sstream << "( " << left.type << " / " << right << " )";
-  return( Sediment( sstream.str(), right / left.vel_c, right / left.vel_s, right / left.density, right / left.att_c, right / left.att_s ) );
+  return( Sediment( sstream.str(), left.vel_c / right, left.vel_s / right, left.density / right, left.att_c / right, left.att_s / right ) );
 }
 
 
@@ -309,7 +309,28 @@ SedimentNodules::SedimentNodules()
 
 
 SedimentHardBottom::SedimentHardBottom() 
-: Sediment( "CLAY", 5250.0, 2500.0, 3.5, 0.1, 0.2)
+: Sediment( "HARD_BOTTOM", 5250.0, 2500.0, 3.5, 0.1, 0.2)
+{
+
+}
+
+
+SedimentAir::SedimentAir( double bottom_depth ) 
+: Sediment( "AIR", 343.0, 0.0, 0.0012, 0.0, 0.0, bottom_depth)
+{
+
+}
+
+
+SedimentIceSeaWater::SedimentIceSeaWater( double bottom_depth ) 
+: Sediment( "ICE_SEA_WATER", 3500.0, 1750.0, 0.9, 0.25, 0.7, bottom_depth)
+{
+
+}
+
+
+SedimentIceFreshWater::SedimentIceFreshWater( double bottom_depth ) 
+: Sediment( "ICE_FRESH_WATER", 3840.0, 1800.0, 0.917, 0.1, 0.2, bottom_depth)
 {
 
 }

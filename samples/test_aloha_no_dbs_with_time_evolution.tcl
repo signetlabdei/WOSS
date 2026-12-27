@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -199,6 +199,10 @@ WOSS/Creator/Bellhop set frequency_step               0.0
 WOSS/Creator/Bellhop set total_range_steps            1000.0
 WOSS/Creator/Bellhop set tx_min_depth_offset          0.0
 WOSS/Creator/Bellhop set tx_max_depth_offset          0.0
+WOSS/Creator/Bellhop set tx_min_x_offset              0.0
+WOSS/Creator/Bellhop set tx_max_x_offset              0.0
+WOSS/Creator/Bellhop set tx_min_y_offset              0.0
+WOSS/Creator/Bellhop set tx_max_y_offset              0.0
 WOSS/Creator/Bellhop set total_transmitters           1
 WOSS/Creator/Bellhop set total_rx_depths              2
 WOSS/Creator/Bellhop set rx_min_depth_offset          -0.1
@@ -206,22 +210,23 @@ WOSS/Creator/Bellhop set rx_max_depth_offset          0.1
 WOSS/Creator/Bellhop set total_rx_ranges              2
 WOSS/Creator/Bellhop set rx_min_range_offset          -0.1
 WOSS/Creator/Bellhop set rx_max_range_offset          0.1
-WOSS/Creator/Bellhop set total_rays                   0.0
+WOSS/Creator/Bellhop set total_rays                   2000; #use 0.0 for a most thorough run
 WOSS/Creator/Bellhop set min_angle                    -180.0
 WOSS/Creator/Bellhop set max_angle                    180.0
 WOSS/Creator/Bellhop set ssp_depth_precision          1.0e-8
-WOSS/Creator/Bellhop set normalized_ssp_depth_steps   100000
+WOSS/Creator/Bellhop set normalized_ssp_depth_steps   61
 
 
 #### We set values for BellhopCreator. note the 0 0 in some commands: this means we're setting params 
 #### for all tx and rx woss::Location
 set woss_creator [new "WOSS/Creator/Bellhop"]
-$woss_creator setWorkDirPath        "/dev/shm/woss/aloha_no_dbs_with_time_evolution/"
+$woss_creator setWorkDirPath        "/tmp/woss/aloha_no_dbs_with_time_evolution/"
 $woss_creator setBellhopPath        ""
 $woss_creator setBellhopBinName     "bellhop.exe"
 #$woss_creator setBellhopBinName     "bellhopcxx"
 #$woss_creator setBellhopBinName     "bellhopcuda"
 $woss_creator setBellhopMode        0 0 "A"
+$woss_creator setBellhopModel           "2D"
 $woss_creator setBeamOptions        0 0 "B"
 $woss_creator setBathymetryType     0 0 "LL"
 $woss_creator setBathymetryMethod   0 0 "D"
@@ -234,11 +239,15 @@ $woss_creator setSimulationTimes    0 0 1 1 2023 9 0 1 1 1 2023 14 30 1
 #WOSS/Manager/Simple set debug                       0
 #WOSS/Manager/Simple set is_time_evolution_active    10
 #WOSS/Manager/Simple set space_sampling              0.0
+#WOSS/Manager/Simple set is_time_arr_avg             1.0
+#WOSS/Manager/Simple set is_pressure_avg             1.0
 #set woss_manager [new "WOSS/Manager/Simple"]
 
 WOSS/Manager/Simple/MultiThread set debug                     0.0
 WOSS/Manager/Simple/MultiThread set is_time_evolution_active  1.0
 WOSS/Manager/Simple/MultiThread set space_sampling            0.0
+WOSS/Manager/Simple/MultiThread set is_time_arr_avg           1.0
+WOSS/Manager/Simple/MultiThread set is_pressure_avg           1.0
 set woss_manager [new "WOSS/Manager/Simple/MultiThread"]
 $woss_manager setConcurrentThreads 0
 #$woss_manager setThreadPoolUsage   1

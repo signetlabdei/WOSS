@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -39,6 +39,13 @@ public:
 } class_woss_pkt; 
 
 
+/**
+* Library entry point called by ns-2 on <i>load libWOSSPhy.so</i>:
+* registers the PacketHeader/WOSS header class,
+* allocates CLMSG_CHANNEL_ESTIMATION and loads the embedded Tcl defaults.
+*
+* @returns 0 on success
+**/
 extern "C" int Wossphy_Init() {
   WOSSPktClass* woss_header_class = new WOSSPktClass;  // <---
   woss_header_class->bind();	

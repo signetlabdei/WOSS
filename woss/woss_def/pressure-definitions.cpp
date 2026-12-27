@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   pressure-definitions.cpp
  * @author Federico Guerra
  *
- * \brief  Implementation of woss::Pressure class
+ * @brief  Implementation of woss::Pressure class
  *
  * Implementation of woss::Pressure class
  */
@@ -54,7 +54,9 @@ Pressure::Pressure( const std::complex<double>& press )
 }
 
 
-Pressure::Pressure( const TimeArr& time_arr ) {
+Pressure::Pressure( const TimeArr& time_arr )
+: complex_pressure( 0.0, 0.0 )
+{
   if ( !time_arr.isValid() ) {
     complex_pressure = Pressure::createNotValid();
   }

@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   singleton-definitions.h
  * @author Federico Guerra
  *
- * \brief  Definitions of woss::Singleton template 
+ * @brief  Definitions of woss::Singleton template 
  *
  * Definitions of woss::Singleton template
  */
@@ -38,7 +38,7 @@
 namespace woss {
 
   /**
-  * \brief Singleton design pattern template
+  * @brief Singleton design pattern template
   *
   * A thread-safe singleton template pattern, useful to decouple classes from singleton 
   * implementation

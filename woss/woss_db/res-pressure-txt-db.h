@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   res-pressure-txt-db.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::ResPressureTxtDb class
+ * @brief Provides the interface for woss::ResPressureTxtDb class
  *
  * Provides the interface for the woss::ResPressureTxtDb class
  */
@@ -44,7 +44,7 @@ namespace woss {
 
 
   /**
-  * \brief Textual WossDb for Pressure
+  * @brief Textual WossDb for Pressure
   *
   * ResPressureTxtDb implements WossTextualDb and WossResPressDb for storing calculated Pressure into a text file
   *
@@ -154,7 +154,6 @@ namespace woss {
     /**
     * Prints pressure_map to screen. The columns format is the following: \n
     * <b> tx latitude, tx longitude, tx depth, rx latitude, rx longitude, rx depth, frequency, real pressure, imag pressure</b>
-    * @returns <i>true</i> if operation succeeds, <i>false</i> otherwise
     **/  
     void printScreenMap();
 

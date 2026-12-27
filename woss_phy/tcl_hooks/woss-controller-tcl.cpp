@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss-controller-tcl.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation for woss::WossControllerTcl class
+ * @brief Provides the implementation for woss::WossControllerTcl class
  *
  * Provides the implementation for the woss::WossControllerTcl class
  */
@@ -47,7 +47,7 @@
 using namespace woss;
 
 /**
-* \brief Singleton implementation of WossControllerTcl class
+* @brief Singleton implementation of WossControllerTcl class
 *
 * Singleton implementation of WossControllerTcl class
 */
@@ -63,6 +63,7 @@ static class WossControllerClass : public TclClass {
 
 
 WossControllerTcl::WossControllerTcl()
+: debug(0)
 {
   bind("debug", &debug);
     
@@ -147,7 +148,7 @@ int WossControllerTcl::command( int argc, const char*const* argv ) {
 
       if ( timearr_result_db_creator ) {
         // we supply a custom deleter that does nothing since ownership is within TCL object
-        static auto timearr_result_db_creator_shared_ptr = std::shared_ptr<WossDbCreator>(timearr_result_db_creator, [](WossDbCreator* ptr) {});
+        auto timearr_result_db_creator_shared_ptr = std::shared_ptr<WossDbCreator>(timearr_result_db_creator, [](WossDbCreator* ptr) {});
         woss::SWossController::instance().setTimeArrDbCreator(timearr_result_db_creator_shared_ptr);
         
         return TCL_OK;
@@ -227,6 +228,7 @@ int WossControllerTcl::command( int argc, const char*const* argv ) {
 
       if (woss::SWossController::instance().initialize() == false) {
         assert(false);
+        return TCL_ERROR;
       }
       return TCL_OK;
     }

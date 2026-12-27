@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2020 2025 Federico Guerra
+ * Copyright (C) 2020 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss-test.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for WossTest class
+ * @brief Provides the interface for WossTest class
  *
  * Provides the interface for the WossTest class
  */
@@ -39,6 +39,8 @@
 #include <cstdio>
 #include <iostream>
 #include <memory>
+#include <chrono>
+#include <map>
 #include <ssp-definitions.h>
 #include <sediment-definitions.h>
 #include <altimetry-definitions.h>
@@ -56,6 +58,7 @@
 #include <ssp-woa2005-db-creator.h>
 #endif // defined (WOSS_NETCDF_SUPPORT)
 #include <bellhop-creator.h>
+#include "test-bellhop-creator.h"
 #include <woss-manager-simple.h>
 #include <woss-controller.h>
 
@@ -81,7 +84,7 @@ namespace woss {
   };
 
   /**
-    * \brief Exception thrown by the Woss test framework
+    * @brief Exception thrown by the Woss test framework
     *
     * WossException class stores the file, the line and the type of the thrown exception
     **/ 
@@ -245,13 +248,98 @@ namespace woss {
   };
 
   /**
-    * \brief WossTest provides the framework for the WOSS library test binaries
+    * @brief WossTest provides the framework for the WOSS library test binaries
     * 
     * WossTest provides the framework for the WOSS library test binaries
     **/
   class WossTest {
 
     public: 
+
+    /**
+    * RAII helper that measures the wall-clock elapsed time [ms] of a named code
+    * block and records it in the owner WossTest timing registry. The elapsed
+    * time is printed on its own line as soon as the scope exits (also on
+    * exception unwinding, via the destructor).
+    **/
+    class TimingScope {
+
+      public:
+
+        /**
+        * Constructor: starts the measurement.
+        * @param owner_ref reference to the WossTest instance owning the timing registry
+        * @param scope_label name identifying the measured block in the registry and in the printed lines
+        **/
+        TimingScope( WossTest& owner_ref, const std::string& scope_label );
+
+        /**
+        * Destructor: stops the measurement, records the elapsed time [ms] in the
+        * owner registry and prints it.
+        **/
+        ~TimingScope();
+
+        /**
+        * Deleted copy constructor
+        * @param copy const reference to a TimingScope object
+        **/
+        TimingScope(const TimingScope& copy) = delete;
+
+        /**
+        * Deleted move constructor
+        * @param tmp rvalue reference to a TimingScope object
+        **/
+        TimingScope(TimingScope&& tmp) = delete;
+
+        /**
+        * Deleted copy assignment operator
+        * @param copy const reference to a TimingScope object
+        **/
+        TimingScope& operator=(const TimingScope& copy) = delete;
+
+        /**
+        * Deleted assignment operator
+        * @param tmp rvalue reference to a TimingScope object
+        **/
+        TimingScope& operator=(TimingScope&& tmp) = delete;
+
+        /**
+        * Sets the TimingScope debug flag: when <i>true</i>, each scope prints
+        * its measured elapsed time [ms] on its own line as soon as the scope
+        * exits. Class-wide (static) flag, shared by every TimingScope.
+        * @param flag debug flag
+        **/
+        static void setDebug( bool flag ) { debug = flag; }
+
+        /**
+        * Gets the TimingScope debug flag
+        * @returns debug flag
+        **/
+        static bool isUsingDebug() { return debug; }
+
+      protected:
+
+        /**
+        * Reference to the owner WossTest instance (timing registry)
+        **/
+        WossTest& owner;
+
+        /**
+        * Name identifying the measured block
+        **/
+        std::string label;
+
+        /**
+        * Measurement start time point
+        **/
+        std::chrono::steady_clock::time_point start_time;
+
+        /**
+        * Debug flag (class-wide, static): when <i>true</i>, each TimingScope
+        * prints its measured elapsed time [ms] on scope exit
+        **/
+        static bool debug;
+    };
 
     /**
     * default constructor
@@ -292,11 +380,27 @@ namespace woss {
     void run();
 
     /**
+    * Records an elapsed time [ms] measurement for a named block in the timing
+    * registry. If the label is already recorded, the previous value is
+    * overwritten (last write wins).
+    * @param label name identifying the measured block
+    * @param elapsed_ms elapsed time [ms]
+    **/
+    void recordTiming( const std::string& label, double elapsed_ms ) { timings_ms[label] = elapsed_ms; }
+
+    /**
+    * Prints all the recorded timing measurements [ms] to std::cout, one line
+    * per label, in lexicographic label order. Called automatically at the end
+    * of run(); also usable manually by derived tests.
+    **/
+    void printTimings() const;
+
+    /**
     * Sets the WossTest object debug flag
     * @param flag debug flag
     * @return reference to this instance
     **/
-    WossTest& setWossTestDebug(bool flag) { debug = flag; return *this; }
+    WossTest& setWossTestDebug(bool flag) { debug = flag; TimingScope::setDebug( flag ); return *this; }
 
     /**
     * gets the WossTest object debug flag
@@ -412,7 +516,7 @@ namespace woss {
 
     /**
     * Sets the ResDb file name
-    * @param path file name
+    * @param file_name file name
     * @return reference to this instance
     **/
     WossTest& setResDbFileName(const std::string& file_name) { res_db_file_name = file_name; return *this; }
@@ -606,7 +710,6 @@ namespace woss {
 
     /**
     * Gets the Bathy Db file path
-    * @param path path to db file
     * @return string containing the path to Bathy Db file
     **/
     std::string getBathyDbFilePath() const { return bathy_db_file_path; }
@@ -695,7 +798,7 @@ namespace woss {
     /**
     * Configures the Woss channel simulator frequencies that should be computed.
     * The steps are applied between the start and the end frequencies.
-    * @param frequency_step frequency step in [hZ]
+    * @param step frequency step in [hZ]
     * @return reference to this instance
     **/
     WossTest& setWossFrequencyStep(double step) { frequency_step = step; return *this; }
@@ -709,7 +812,7 @@ namespace woss {
     /**
     * Configures the Woss channel simulator range steps that should be used
     * The steps are applied between the tx and rx distance.
-    * @param total_range_steps number of range steps
+    * @param step number of range steps
     * @return reference to this instance
     **/
     WossTest& setWossTotalRangeSteps(double step) { total_range_steps = step; return *this; }
@@ -746,6 +849,58 @@ namespace woss {
     * @return maximum depth offset in [m]
     **/
     double getWossTxMaxDepthOffset() const { return tx_max_depth_offset; }
+
+    /**
+    * Configures the Woss channel simulator transmitter x offset min 
+    * @param offset x offset min in [km]
+    * @return reference to this instance
+    **/
+    WossTest& setWossTxMinXOffset(double offset) { tx_min_x_offset = offset; return *this; }
+
+    /**
+    * Gets the Woss channel simulator transmitter x offset min 
+    * @return x offset min in [km]
+    **/
+    double getWossTxMinXOffset() const { return tx_min_x_offset; }
+
+    /**
+    * Configures the Woss channel simulator transmitter x offset max 
+    * @param offset x offset max in [km]
+    * @return reference to this instance
+    **/
+    WossTest& setWossTxMaxXOffset(double offset) { tx_max_x_offset = offset; return *this; }
+
+    /**
+    * Gets the Woss channel simulator transmitter x offset max 
+    * @return x offset max in [km]
+    **/
+    double getWossTxMaxXOffset() const { return tx_max_x_offset; }
+
+    /**
+    * Configures the Woss channel simulator transmitter y offset min 
+    * @param offset y offset min in [km]
+    * @return reference to this instance
+    **/
+    WossTest& setWossTxMinYOffset(double offset) { tx_min_y_offset = offset; return *this; }
+
+    /**
+    * Gets the Woss channel simulator transmitter y offset min 
+    * @return y offset min in [km]
+    **/
+    double getWossTxMinYOffset() const { return tx_min_y_offset; }
+
+    /**
+    * Configures the Woss channel simulator transmitter y offset max 
+    * @param offset y offset max in [km]
+    * @return reference to this instance
+    **/
+    WossTest& setWossTxMaxYOffset(double offset) { tx_max_y_offset = offset; return *this; }
+
+    /**
+    * Gets the Woss channel simulator transmitter y offset max 
+    * @return y offset max in [km]
+    **/
+    double getWossTxMaxYOffset() const { return tx_max_y_offset; }
 
     /**
     * Configures the Woss channel simulator number of transmitters
@@ -899,7 +1054,6 @@ namespace woss {
 
     /**
     * Gets the Woss channel simulator SSP depth precision
-    * @param precision SSP depth precision in [m]
     * @return reference to this instance
     **/
     double getWossSspDepthPrecision() const { return ssp_depth_precision; }
@@ -971,7 +1125,7 @@ namespace woss {
 
     /**
     * Configures the Woss channel bellhop beam options
-    * @param mode bellhop beam options
+    * @param options bellhop beam options
     * @return reference to this instance
     **/
     WossTest& setWossBellhopBeamOptions(const std::string& options) { bellhop_beam_options = options; return *this; }
@@ -984,7 +1138,7 @@ namespace woss {
 
     /**
     * Configures the Woss channel bellhop bathymetry type
-    * @param mode bellhop bathymetry type
+    * @param type bellhop bathymetry type
     * @return reference to this instance
     **/
     WossTest& setWossBellhopBathyType(const std::string& type) { bellhop_bathy_type = type; return *this; }
@@ -997,7 +1151,7 @@ namespace woss {
     
     /**
     * Configures the Woss channel bellhop bathymetry method
-    * @param mode bellhop bathymetry method
+    * @param type bellhop bathymetry method
     * @return reference to this instance
     **/
     WossTest& setWossBellhopBathyMethod(const std::string& type) { bellhop_bathy_method = type; return *this; }
@@ -1009,8 +1163,12 @@ namespace woss {
     std::string getWossBellhopBathyMethod() const { return bellhop_bathy_method; }
 
     /**
-    * Configures the Woss channel bellhop altimetry type
-    * @param mode bellhop altimetry type
+    * Configures the Woss channel bellhop altimetry type. The value is a 1-2 character code: the
+    * first character is the geometry ('R' regular or 'C' curvilinear) and the optional second
+    * character is the line format ('L' long format with geoacoustic parameters, 'S' short format
+    * with range only). In 3D mode the first character is mandatory and must be 'R' or 'C'; in 2D
+    * mode an omitted second character defaults to 'S'. See Bellhop documentation for more info
+    * @param type bellhop altimetry type
     * @return reference to this instance
     **/
     WossTest& setWossBellhopAltimType(const std::string& type) { bellhop_altim_type = type; return *this; }
@@ -1023,7 +1181,7 @@ namespace woss {
 
     /**
     * Configures the Woss channel bellhop array model result syntax
-    * @param BellhopArrSyntax bellhop array model result syntax
+    * @param syntax bellhop array model result syntax
     * @return reference to this instance
     **/
     WossTest& setWossBellhopArraySyntax(BellhopArrSyntax syntax) { bellhop_arr_syntax = syntax; return *this; }
@@ -1036,7 +1194,7 @@ namespace woss {
 
     /**
     * Configures the Woss channel bellhop pressure model result syntax
-    * @param BellhopShdSyntax bellhop pressure model result syntax
+    * @param syntax bellhop pressure model result syntax
     * @return reference to this instance
     **/
     WossTest& setWossBellhopShdSyntax(BellhopShdSyntax syntax) { bellhop_shd_syntax = syntax; return *this; }
@@ -1046,6 +1204,153 @@ namespace woss {
     * @return bellhop pressure model result syntax
     **/
     BellhopShdSyntax getWossBellhopShdSyntax() const { return bellhop_shd_syntax; }
+
+    /**
+    * Sets the Bellhop model (2D or 3D)
+    * @param model Bellhop model
+    * @return reference to this instance
+    */
+    WossTest& setWossBellhopModel( BellhopModel model ) { bellhop_model_type = model; return *this; }
+
+    /**
+    * Gets the Bellhop model (2D or 3D)
+    * @return Bellhop model
+    */
+    BellhopModel getWossBellhopModel() const { return bellhop_model_type; }
+
+    /**
+    * Configures the Woss channel Bellhop 3D minimum receiver bearing angle [degrees]
+    * @param value minimum receiver bearing angle [degrees]
+    * @return reference to this instance
+    **/
+    WossTest& setWossMinThetaRx3D( double value ) { bellhop_min_theta_rx_3d = value; return *this; }
+
+    /**
+    * Gets the Woss channel Bellhop 3D minimum receiver bearing angle [degrees]
+    * @return minimum receiver bearing angle [degrees]
+    **/
+    double getWossMinThetaRx3D() const { return bellhop_min_theta_rx_3d; }
+
+    /**
+    * Configures the Woss channel Bellhop 3D maximum receiver bearing angle [degrees]
+    * @param value maximum receiver bearing angle [degrees]
+    * @return reference to this instance
+    **/
+    WossTest& setWossMaxThetaRx3D( double value ) { bellhop_max_theta_rx_3d = value; return *this; }
+
+    /**
+    * Gets the Woss channel Bellhop 3D maximum receiver bearing angle [degrees]
+    * @return maximum receiver bearing angle [degrees]
+    **/
+    double getWossMaxThetaRx3D() const { return bellhop_max_theta_rx_3d; }
+
+    /**
+    * Configures the Woss channel Bellhop 3D receiver bearing angle number of steps
+    * @param value number of receiver bearing angle steps
+    * @return reference to this instance
+    **/
+    WossTest& setWossThetaStepsRx3D( int value ) { bellhop_theta_steps_rx_3d = value; return *this; }
+
+    /**
+    * Gets the Woss channel Bellhop 3D receiver bearing angle number of steps
+    * @return number of receiver bearing angle steps
+    **/
+    int getWossThetaStepsRx3D() const { return bellhop_theta_steps_rx_3d; }
+
+    /**
+    * Configures the Woss channel Bellhop 3D minimum source bearing take-off angle [degrees]
+    * @param value minimum source bearing take-off angle [degrees]
+    * @return reference to this instance
+    **/
+    WossTest& setWossMinBetaTx3D( double value ) { bellhop_min_beta_tx_3d = value; return *this; }
+
+    /**
+    * Gets the Woss channel Bellhop 3D minimum source bearing take-off angle [degrees]
+    * @return minimum source bearing take-off angle [degrees]
+    **/
+    double getWossMinBetaTx3D() const { return bellhop_min_beta_tx_3d; }
+
+    /**
+    * Configures the Woss channel Bellhop 3D maximum source bearing take-off angle [degrees]
+    * @param value maximum source bearing take-off angle [degrees]
+    * @return reference to this instance
+    **/
+    WossTest& setWossMaxBetaTx3D( double value ) { bellhop_max_beta_tx_3d = value; return *this; }
+
+    /**
+    * Gets the Woss channel Bellhop 3D maximum source bearing take-off angle [degrees]
+    * @return maximum source bearing take-off angle [degrees]
+    **/
+    double getWossMaxBetaTx3D() const { return bellhop_max_beta_tx_3d; }
+
+    /**
+    * Configures the Woss channel Bellhop 3D source bearing take-off angle number of steps
+    * @param value number of source bearing take-off angle steps
+    * @return reference to this instance
+    **/
+    WossTest& setWossBetaStepsTx3D( int value ) { bellhop_beta_steps_tx_3d = value; return *this; }
+
+    /**
+    * Gets the Woss channel Bellhop 3D source bearing take-off angle number of steps
+    * @return number of source bearing take-off angle steps
+    **/
+    int getWossBetaStepsTx3D() const { return bellhop_beta_steps_tx_3d; }
+
+    /**
+    * Configures the Woss channel Bellhop 3D box X dimension [m]
+    * @param value box X dimension [m]
+    * @return reference to this instance
+    **/
+    WossTest& setWossBoxX3D( double value ) { bellhop_box_x3D = value; return *this; }
+
+    /**
+    * Gets the Woss channel Bellhop 3D box X dimension [m]
+    * @return box X dimension [m]
+    **/
+    double getWossBoxX3D() const { return bellhop_box_x3D; }
+
+    /**
+    * Configures the Woss channel Bellhop 3D box Y dimension [m]
+    * @param value box Y dimension [m]
+    * @return reference to this instance
+    **/
+    WossTest& setWossBoxY3D( double value ) { bellhop_box_y3D = value; return *this; }
+
+    /**
+    * Gets the Woss channel Bellhop 3D box Y dimension [m]
+    * @return box Y dimension [m]
+    **/
+    double getWossBoxY3D() const { return bellhop_box_y3D; }
+
+    /**
+    * Configures the Woss channel Bellhop 3D environmental data-grid y range extent [m].
+    * The y axis spans [-y_range_3d/2, +y_range_3d/2]. This parameter is mandatory for any
+    * 3D Bellhop run: without it the lateral resolution of the environmental grid is undefined.
+    * @param value y range extent [m]
+    * @return reference to this instance
+    **/
+    WossTest& setWossYRange3D( double value ) { bellhop_box_y_range3D = value; return *this; }
+
+    /**
+    * Gets the Woss channel Bellhop 3D environmental data-grid y range extent [m]
+    * @return y range extent [m]
+    **/
+    double getWossYRange3D() const { return bellhop_box_y_range3D; }
+
+    /**
+    * Configures the Woss channel Bellhop 3D environmental data-grid y number of steps.
+    * This parameter is mandatory for any 3D Bellhop run: it defines the lateral resolution
+    * of the environmental grid (x reuses the 2D range vector).
+    * @param value number of y steps
+    * @return reference to this instance
+    **/
+    WossTest& setWossYSteps3D( int value ) { bellhop_box_y_steps3D = value; return *this; }
+
+    /**
+    * Gets the Woss channel Bellhop 3D environmental data-grid y number of steps
+    * @return number of y steps
+    **/
+    int getWossYSteps3D() const { return bellhop_box_y_steps3D; }
 
     /**
     * Configures the Woss SimTime
@@ -1166,6 +1471,32 @@ namespace woss {
     bool getWossManagerUseThreadPool() const { return woss_manager_use_thread_pool; }
 
     /**
+    * Configures the WossManager receiver-window averaging flag for TimeArr queries
+    * @param flag true if getWossTimeArr must average over the whole receiver window, false for point extraction
+    * @return reference to this instance
+    **/
+    WossTest& setWossManagerTimeArrAvg(bool flag) { time_arr_avg = flag; return *this; }
+
+    /**
+    * Gets the WossManager receiver-window averaging flag for TimeArr queries
+    * @return time arr averaging flag
+    **/
+    bool getWossManagerTimeArrAvg() const { return time_arr_avg; }
+
+    /**
+    * Configures the WossManager receiver-window averaging flag for Pressure queries
+    * @param flag true if getWossPressure must average over the whole receiver window, false for point extraction
+    * @return reference to this instance
+    **/
+    WossTest& setWossManagerPressureAvg(bool flag) { pressure_avg = flag; return *this; }
+
+    /**
+    * Gets the WossManager receiver-window averaging flag for Pressure queries
+    * @return pressure averaging flag
+    **/
+    bool getWossManagerPressureAvg() const { return pressure_avg; }
+
+    /**
     * Configures the WossTransducerHander debug flag
     * @param flag debug flag
     * @return reference to this instance
@@ -1200,7 +1531,7 @@ namespace woss {
     std::unique_ptr<Pressure> pressure_proto; //!< Pressure prototype which will be plugged into the WOSS framework.
     std::unique_ptr<TimeArr> time_arr_proto; //!< TimeArr prototype which will be plugged into the WOSS framework.
     std::unique_ptr<Transducer> transducer_proto; //!< Transducer prototype which will be plugged into the WOSS framework.
-    std::unique_ptr<AltimBretschneider> altim_bret_proto; //!< AltimBretschneider prototype which will be plugged into the WOSS framework.
+    std::unique_ptr<Altimetry> altim_proto; //!< Altimetry prototype which will be plugged into the WOSS framework.
     std::unique_ptr<Location> location_proto; //!< Location prototype which will be plugged into the WOSS framework.
     int woss_random_gen_stream; //!< random generator used by the WOSS framework.
     std::unique_ptr<RandomGenerator> random_gen_proto; //!< RandomGenerator prototype which will be plugged into the WOSS framework.
@@ -1257,9 +1588,13 @@ namespace woss {
     double evolution_time_quantum;  //!< woss object configuration: evolution time quantum
     int total_runs;  //!< woss object configuration: total number of channel simulator runs
     double frequency_step;  //!< woss object configuration: number of frequency steps
-    double total_range_steps;  //!< woss object configuration: tx - rx range sampling in meters
+    int total_range_steps;  //!< woss object configuration: tx - rx range sampling in meters
     double tx_min_depth_offset;  //!< woss object configuration: transmitter min offset in meters
     double tx_max_depth_offset;  //!< woss object configuration: transmitter max offset in meters
+    double tx_min_x_offset;  //!< woss object configuration: transmitter x offset min in km (3D)
+    double tx_max_x_offset;  //!< woss object configuration: transmitter x offset max in km (3D)
+    double tx_min_y_offset;  //!< woss object configuration: transmitter y offset min in km (3D)
+    double tx_max_y_offset;  //!< woss object configuration: transmitter y offset max in km (3D)
     int total_transmitters;  //!< woss object configuration: total number of transmitting sources
     int total_rx_depths;  //!< woss object configuration: receiver depth sampling
     double rx_min_depth_offset;  //!< woss object configuration: receiver min depth offset in meters
@@ -1267,12 +1602,12 @@ namespace woss {
     int total_rx_ranges;  //!< woss object configuration: receiver range sampling
     double rx_min_range_offset;  //!< woss object configuration: receiver min range offset in meters
     double rx_max_range_offset;  //!< woss object configuration: receiver max range offset in meters
-    double total_rays;  //!< woss object configuration: total number of rays (0 = automatic)
+    int total_rays;  //!< woss object configuration: total number of rays (0 = automatic)
     double min_angle;  //!< woss object configuration: minimum vertical angle in decimal degrees
     double max_angle;  //!< woss object configuration: maximum vertical angle in decimal degrees
     bool use_thorpe_att; //!< woss object configuration: use thorpe attenuation in channel computation
     double ssp_depth_precision;  //!< woss object configuration: SSP depth precision in meters
-    double normalized_ssp_depth_steps;  //!< woss object configuration: SSP depth quantization steps
+    int normalized_ssp_depth_steps;  //!< woss object configuration: SSP depth quantization steps
     std::string work_dir_path;  //!< woss object configuration: path of the temporary directory
     std::string bellhop_path;  //!< woss object configuration: path of the Bellhop executable
     std::string bellhop_bin_name;  //!< woss object configuration: Bellhop binary name
@@ -1283,8 +1618,20 @@ namespace woss {
     std::string bellhop_altim_type;  //!< woss object configuration: Bellhop Altimetry type string
     BellhopArrSyntax bellhop_arr_syntax; //!< woss object configration: Bellhop Arr file syntax to be used during .arr file parsing
     BellhopShdSyntax bellhop_shd_syntax; //!< woss object configration: Bellhop Shd file syntax to be used during .shd file parsing
+    BellhopModel bellhop_model_type;  //!< woss object configration: Bellhop Model (2D or 3D)
+    double bellhop_min_theta_rx_3d; //!< woss object configration: Bellhop 3D min receiver bearing theta [degrees]
+    double bellhop_max_theta_rx_3d; //!< woss object configration: Bellhop 3D max receiver bearing theta [degrees]
+    int bellhop_theta_steps_rx_3d; //!< woss object configration: Bellhop 3D receiver bearing steps
+    double bellhop_min_beta_tx_3d; //!< woss object configration: Bellhop 3D min source bearing take-off beta [degrees]
+    double bellhop_max_beta_tx_3d; //!< woss object configration: Bellhop 3D max source bearing take-off beta [degrees]
+    int bellhop_beta_steps_tx_3d; //!< woss object configration: Bellhop 3D source bearing take-off steps
+    double bellhop_box_x3D; //!< woss object configration: Bellhop 3D box x size [m]
+    double bellhop_box_y3D; //!< woss object configration: Bellhop 3D box y size [m]
+    double bellhop_box_y_range3D; //!< woss object configration: Bellhop 3D box y axis range [m]
+    int bellhop_box_y_steps3D; //!< woss object configration: Bellhop 3D box y axis steps
+
     SimTime sim_time;  //!< woss object configuration: woss simulation times (start and end sim times)
-    std::shared_ptr<BellhopCreator> bellhop_creator; //!< the helper will automatically allocate the woss creator
+    std::shared_ptr<TestBellhopCreator> bellhop_creator; //!< the helper will automatically allocate the test woss creator ( TestBellhopWoss factory )
     double box_depth; //!< woss object configuration: maximum depth to trace rays to; deeper rays will be ignored
     double box_range; //!< woss object configuration: maximum range to trace rats to; longer rays will be ignored
 
@@ -1294,6 +1641,8 @@ namespace woss {
     double woss_manager_space_sampling; //!< woss manager space sampling in meters
     bool woss_manager_use_multithread; //!< enable/disable the multithread feature
     bool woss_manager_use_thread_pool; //!< enable/disable woss::ThreadPool usage
+    bool time_arr_avg; //!< enable/disable the receiver-window averaging of woss::WossManager TimeArr queries
+    bool pressure_avg; //!< enable/disable the receiver-window averaging of woss::WossManager Pressure queries
     std::shared_ptr< WossManagerSimple<WossManagerResDb> > woss_manager_simple; //!<  the helper will automatically allocate the desired woss manager based on current configuration.
     std::shared_ptr< WossManagerSimple<WossManagerResDbMT> > woss_manager_multi; //!<  the helper will automatically allocate the desired woss manaeger based on current configuration.
 
@@ -1304,6 +1653,8 @@ namespace woss {
     std::shared_ptr<WossController> woss_controller; //!< the helper will automatically allocate the woss controller.
 
     bool initialized; //!< initialization complete flag.
+
+    std::map<std::string, double> timings_ms; //!< recorded timing measurements [ms] keyed by block label (last write wins)
 
     /**
       * Perform the configuration phase.
@@ -1336,6 +1687,15 @@ namespace woss {
     virtual void doRun() = 0;
 
   };
+
+  /*
+  * Declares a WossTest::TimingScope measurement for the enclosing test
+  * function, labeled with the function name (__func__). Place it as the
+  * first statement of a private test function: the elapsed time [ms] is
+  * recorded in the registry at scope exit and printed there when the
+  * TimingScope debug flag is on.
+  */
+  #define WOSS_TEST_TIMING_SCOPE() WossTest::TimingScope timing_scope( *this, __func__ );
 
 }
 

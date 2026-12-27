@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   time-arrival-definitions.h
  * @author Federico Guerra
  *
- * \brief  Definitions and library for woss::TimeArr class 
+ * @brief  Definitions and library for woss::TimeArr class 
  *
  * Definitions and library for woss::TimeArr class
  */
@@ -62,7 +62,7 @@ namespace woss {
   static constexpr inline int TIMEARR_PRESSURE_CONVERSION_DELAY = (-INT_MAX);
 
   /**
-  * \brief Channel power delay profile class
+  * @brief Channel power delay profile class
   *
   * TimeArr class offers the possibility to store and manipulate channel power delay profiles, e.g. a collection of time delay 
   * values associated to a Pressure attenuation value.
@@ -79,10 +79,10 @@ namespace woss {
 
     /**
     * TimeArr constructor
-    * @param map custom time arrival map
+    * @param map custom time arrival map (copied into the instance)
     * @param custom_delay_prec delay precision [s]
     **/ 
-    TimeArr( TimeArrMap& map, long double custom_delay_prec = TIMEARR_CUSTOM_DELAY_PRECISION );
+    TimeArr( const TimeArrMap& map, long double custom_delay_prec = TIMEARR_CUSTOM_DELAY_PRECISION );
 
     /**
     * TimeArr constructor. Needed for Pressure to TimeArr conversion
@@ -117,7 +117,7 @@ namespace woss {
     * @param custom_delay_prec delay precision [s]
     * @return a std::unique_ptr to a heap allocated woss::TimeArr object
     **/ 
-    virtual std::unique_ptr<TimeArr> create( TimeArrMap& map, long double custom_delay_prec = TIMEARR_CUSTOM_DELAY_PRECISION ) const {
+    virtual std::unique_ptr<TimeArr> create( const TimeArrMap& map, long double custom_delay_prec = TIMEARR_CUSTOM_DELAY_PRECISION ) const {
       return std::make_unique<TimeArr>( map, custom_delay_prec); }
 
     /**
@@ -144,16 +144,16 @@ namespace woss {
     virtual std::unique_ptr<TimeArr[]> createArray( unsigned int array_size ) const { return std::make_unique<TimeArr[]>(array_size); }
     
     /**
-    * Creates an instance not valid
-    * @return a new instance not valid ( e.g. delay 0.0 = (+inf, +inf) )
+    * Creates a not-valid map (shared read-only node)
+    * @return a const reference to the shared node holding the not-valid sentinel ( e.g. delay 0.0 = (+inf, +inf) )
     **/
-    static TimeArrMap& createNotValid();
+    static const TimeArrMap& createNotValid();
 
     /**
-    * Creates an impulsive instance
-    * @return a new impulsive instance ( e.g. delay 0.0 = (+1.0, 0.0 ) )
+    * Creates an impulsive map (shared read-only node)
+    * @return a const reference to the shared node holding the impulse ( e.g. delay 0.0 = (+1.0, 0.0 ) )
     **/
-    static TimeArrMap& createImpulse();
+    static const TimeArrMap& createImpulse();
 
     /**
     * Inserts and replace a Pressure value at given delay
@@ -187,7 +187,9 @@ namespace woss {
     /**
     * Sample the TimeArr with sample-time <i>delay</i>. Pressure of the new TimeArr are the coherent sum of previous 
     * object with equal sampled delay.
-    * @param delay delay value [s]
+    * @param time_delay delay value [s]
+    * If <b>this</b> instance is not valid (empty, or holding the not-valid
+    * sentinel), the returned object is a not-valid TimeArr (createNotValid sentinel)
     * @return a std::unique_ptr to a heap allocated woss::TimeArr object
     **/
     virtual std::unique_ptr<TimeArr> coherentSumSample( double time_delay ) const;
@@ -195,7 +197,9 @@ namespace woss {
     /**
     * Sample the TimeArr with sample-time <i>delay</i>. Pressure of the new TimeArr are the incoherent sum of previous 
     * object with equal sampled delay.
-    * @param delay delay value [s]
+    * @param time_delay delay value [s]
+    * If <b>this</b> instance is not valid (empty, or holding the not-valid
+    * sentinel), the returned object is a not-valid TimeArr (createNotValid sentinel)
     * @return a std::unique_ptr to a heap allocated woss::TimeArr object
     **/
     virtual std::unique_ptr<TimeArr> incoherentSumSample( double time_delay ) const;
@@ -205,6 +209,8 @@ namespace woss {
 		* The new object will have time values in [time_start, time_end)
     * @param time_start start time value [s]
 		* @param time_end end time value [s]
+    * If <b>this</b> instance is not valid (empty, or holding the not-valid
+    * sentinel), the returned object is a not-valid TimeArr (createNotValid sentinel)
     * @return a std::unique_ptr to a heap allocated woss::TimeArr object
     **/
     virtual std::unique_ptr<TimeArr> crop( double time_start, double time_end ) const;
@@ -251,7 +257,7 @@ namespace woss {
 
     /**
     * Returns a const iterator to the Pressure that has txLoss >= threshold_db 
-    * @param i threshold in db re upa 
+    * @param threshold_db threshold in db re upa 
     * @returns const iterator to end() if position <i>i</i> is not found
     **/
     TimeArrCIt lowerBoundTxLoss( double threshold_db ) const;
@@ -276,7 +282,7 @@ namespace woss {
     /**
     * Sets the delay precision for all PDouble delay values. If the given precision is different from
     * current value, the profile will be modified accordingly
-    * @param precision delay precision [m]
+    * @param precision delay precision [s]
     * @return reference to <b>*this</b>
     **/  
     TimeArr& setDelayPrecision( long double precision );
@@ -291,13 +297,13 @@ namespace woss {
     * Returns the maximum delay value
     * @returns maximum delay [s]
     **/
-    double getMaxDelayValue() const { return( time_arr_map.rbegin()->first ); }
+    double getMaxDelayValue() const { assert( empty() == false ); return( time_arr_map.rbegin()->first ); }
 
     /**
     * Returns the maximum delay value
     * @returns maximum delay [s]
     **/
-    double getMinDelayValue() const { return( time_arr_map.begin()->first ); }
+    double getMinDelayValue() const { assert( empty() == false ); return( time_arr_map.begin()->first ); }
 
     /**
     * Returns the delay precision
@@ -394,7 +400,8 @@ namespace woss {
     friend const TimeArr operator+( const double left, const TimeArr& right );
 
     /**
-    * Subtraction operator
+    * Subtraction operator: element-wise left - x_i over every tap (true complex subtraction:
+    * the real component becomes left - real, the imaginary component becomes -imaginary)
     * @param left left operand const reference
     * @param right right operand const reference
     * @return a new const instance holding the operation result  
@@ -402,7 +409,9 @@ namespace woss {
     friend const TimeArr operator-( const double left, const TimeArr& right );  
 
     /**
-    * Division operator
+    * Division operator: component-wise left / x_i over every tap — each tap's real and imaginary
+    * components are divided by left separately (left/real, left/imag); note this is NOT
+    * complex-conjugate division. Delay keys are preserved.
     * @param left left operand const reference
     * @param right right operand const reference
     * @return a new const instance holding the operation result  
@@ -528,17 +537,13 @@ namespace woss {
 
   //////////
   //inline functions
-  inline TimeArrMap& TimeArr::createNotValid() {
-    static TimeArrMap time_arr_map;
-    time_arr_map.clear();
-    time_arr_map[0.0] = Pressure::createNotValid();
+  inline const TimeArrMap& TimeArr::createNotValid() {
+    static const TimeArrMap time_arr_map { { 0.0, Pressure::createNotValid() } };
     return time_arr_map;
   }
 
-  inline TimeArrMap& TimeArr::createImpulse() {
-    static TimeArrMap time_arr_map;
-    time_arr_map.clear();
-    time_arr_map[0.0] = std::complex<double> (1.0 , 0.0);
+  inline const TimeArrMap& TimeArr::createImpulse() {
+    static const TimeArrMap time_arr_map { { 0.0, std::complex<double> (1.0 , 0.0) } };
     return time_arr_map;
   }
 
@@ -546,7 +551,7 @@ namespace woss {
     assert( pressure.isValid() ); 
     assert( delay >= 0.0 );
     
-    time_arr_map.emplace( std::make_pair( delay, pressure ) ); 
+    time_arr_map[ delay ] = std::complex<double>( pressure ); 
     
     return *this;
   }
@@ -563,6 +568,10 @@ namespace woss {
   }
 
   inline std::ostream& operator<<( std::ostream& os, const TimeArr& instance ) {
+    if ( instance.time_arr_map.empty() ) {
+      os << "size = 0; empty TimeArr";
+      return os;
+    }
     os << "size = " << instance.time_arr_map.size() << "; min time_arr = " << instance.time_arr_map.begin()->first 
                     << "; pressure db = " << Pressure::getTxLossDb(instance.begin()->second)  
                     << "; max time_arr = " << instance.time_arr_map.rbegin()->first 

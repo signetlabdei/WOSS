@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   res-pressure-txt-db-creator-tcl.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::ResPressureTxtDbCreatorTcl class
+ * @brief Provides the implementation of woss::ResPressureTxtDbCreatorTcl class
  *
  * Provides the implementation of the woss::ResPressureTxtDbCreatorTcl class
  */
@@ -49,7 +49,9 @@ public:
 
 
 ResPressureTxtDbCreatorTcl::ResPressureTxtDbCreatorTcl()
-: ResPressureTxtDbCreator()
+: ResPressureTxtDbCreator(),
+  debug_(0.0),
+  woss_db_debug_(0.0)
 {
   bind("space_sampling",&space_sampling);
   bind("debug", &debug_);

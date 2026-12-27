@@ -1,0 +1,53 @@
+// WOSS 3.0.0 high-level block diagram (user perspective).
+// Source of truth for doc/imgs/woss_db_diagram.png — regenerate with:
+//   python3 doc/imgs/gen_woss_db_diagram.py   (or any CMake build of doc/)
+digraph woss_block_diagram {
+    rankdir=TB;
+    newrank=true;
+    nodesep=0.45; ranksep=0.65;
+    splines=spline;
+    node [shape=box, fontname="Helvetica", fontsize=11, style="rounded,filled", fillcolor="white"];
+    edge [fontname="Helvetica", fontsize=10];
+
+    user      [label=<<b>User layer</b><br/>(C++ API, Tcl/SSP samples,<br/>woss-bellhop-script-bin CLI)>];
+    nsmiracle [label=<<b>ns-miracle / NS-Miracle</b><br/>(woss_phy Tcl hooks)>];
+    ns3       [label=<<b>ns-3 UAN module</b><br/>(woss-ns3)>];
+
+    controller [label=<<b>WossController</b><br/>(composition root)>];
+    manager    [label=<<b>WossManager</b><br/>(multi-threaded: pair-level parallelism,<br/>ThreadPool, result-db caching)>];
+    creator    [label=<<b>WossCreator</b><br/>(BellhopCreator factory)>];
+    woss       [label=<<b>BellhopWoss</b><br/>(2D / N×2D / 3D propagation)>];
+    bellhop2d  [label=<<b>bellhop.exe</b><br/>(2D)>];
+    bellhop3d  [label=<<b>bellhop3d.exe</b><br/>(3D &amp; N×2D)>];
+    readers    [label=<<b>Result readers</b><br/>(.arr / .shd → TimeArr / Pressure)>];
+    dbmanager  [label=<<b>WossDbManager</b><br/>(custom-data overrides first:<br/>generator / bearing / range keys)>];
+    custom     [label=<<b>Custom-data containers</b><br/>(scripted overrides)>, style="rounded,filled,dashed", fillcolor="white"];
+    dbs        [label=<<b>Environmental &amp; result DBs</b><br/>(GEBCO bathymetry, DECK41 sediments,<br/>WOA SSPs, result DBs)>];
+    transducer [label=<<b>TransducerHandler</b><br/>(beam patterns, optional)>, style="rounded,filled,dashed", fillcolor="white"];
+
+    user      -> controller [label="drives"];
+    nsmiracle -> controller [label="drives"];
+    ns3       -> controller [label="drives"];
+
+    controller -> manager    [label="wires"];
+    controller -> creator    [label="wires"];
+    controller -> dbmanager  [label="wires"];
+    controller -> transducer [label="wires"];
+
+    manager -> creator   [label="request Woss objects"];
+    manager -> dbmanager [label="cache / fetch results"];
+    creator -> woss      [label="creates & initializes"];
+
+    woss -> bellhop2d;
+    woss -> bellhop3d;
+    woss -> readers   [label="parses results"];
+    woss -> dbmanager [label="environment queries"];
+
+    dbmanager -> custom [label="check first"];
+    dbmanager -> dbs    [label="fallback"];
+
+    { rank=same; user; nsmiracle; ns3; }
+    { rank=same; manager; transducer; }
+    { rank=same; bellhop2d; bellhop3d; readers; }
+    { rank=same; custom; dbs; }
+}

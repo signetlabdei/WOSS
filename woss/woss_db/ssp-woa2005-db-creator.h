@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   ssp-woa2005-db-creator.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::SspWoa2005DbCreator class
+ * @brief Provides the interface for woss::SspWoa2005DbCreator class
  *
  * Provides the interface for the woss::SspWoa2005DbCreator class
  */
@@ -42,7 +42,7 @@
 namespace woss {
 
   /**
-  * \brief WossDbCreator for the custom made NetCDF WOA2005 SSP database
+  * @brief WossDbCreator for the custom made NetCDF WOA2005 SSP database
   *
   * Specialization of WossDbCreator for the  custom made NetCDF WOA2005 SSP database
   *

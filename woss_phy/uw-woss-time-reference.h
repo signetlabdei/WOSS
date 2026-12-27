@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   uw-woss-time-reference.h
  * @author Federico Guerra
  *
- * \brief  Provides the interface for WossTimeReferenceTcl class 
+ * @brief  Provides the interface for WossTimeReferenceTcl class 
  *
  * Provides the interface for WossTimeReferenceTcl class
  */
@@ -40,6 +40,11 @@
 #include <scheduler.h>
 
 
+/**
+* @brief Simulation-clock time reference for WOSS
+*
+* Maps woss::TimeReference::getTimeReference() to Scheduler::instance().clock() [s].
+*/
 class WossTimeReference : public woss::TimeReference {
 
   
@@ -47,12 +52,25 @@ class WossTimeReference : public woss::TimeReference {
   
   virtual ~WossTimeReference() override = default;
   
+  /**
+  * Gets the current simulation time.
+  *
+  * @returns simulation clock [s]
+  **/
   virtual double getTimeReference() const { return Scheduler::instance().clock(); }
 
+  /**
+  * Virtual factory: heap-allocated copy of this.
+  *
+  * @returns unique pointer to the new TimeReference
+  **/
   virtual std::unique_ptr<woss::TimeReference> clone() const { return std::make_unique<WossTimeReference>(*this); }
 
 };
 
+/**
+* @brief Tcl-attached time reference (Tcl class WOSS/Definitions/TimeReference/NS2)
+**/
 class WossTimeReferenceTcl : public TclObject, public WossTimeReference { };
 
-#endif // UNDERWATER_WOSS_TIME_REFERENCE_H
+#endif /* UNDERWATER_WOSS_TIME_REFERENCE_H */

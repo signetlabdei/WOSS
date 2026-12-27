@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   transducer-definitions-tcl.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for the woss::TransducerTcl class
+ * @brief Provides the interface for the woss::TransducerTcl class
  *
  * Provides the interface for the woss::TransducerTcl class
  */
@@ -41,7 +41,7 @@
 namespace woss {
 
   /**
-  * \brief Tcl hook class, needed by Tcl::command of DefHandler
+  * @brief Tcl hook class, needed by Tcl::command of DefHandler
   *
   * Tcl hook class, needed by Tcl::command of DefHandler
   **/ 
@@ -49,6 +49,6 @@ namespace woss {
 
 }
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
-#endif // WOSS_TRANSDUCER_DEFINITIONS_TCL_H
+#endif /* WOSS_TRANSDUCER_DEFINITIONS_TCL_H */

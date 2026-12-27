@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -72,3 +72,5 @@ libWOSS_la_CXXFLAGS = @UW_WOSS_CXX_FLAGS@ @UW_WOSS_WARN@
 libWOSS_la_CPPFLAGS = @NETCDF_CPPFLAGS@ @NETCDF4_CPPFLAGS@ @UW_WOSS_CPPFLAGS@ 
 libWOSS_la_LDFLAGS =  @NETCDF_LDFLAGS@  @NETCDF4_LDFLAGS@  @UW_WOSS_LDFLAGS@ 
 libWOSS_la_LIBADD =   @NETCDF_LIBADD@   @NETCDF4_LIBADD@   @UW_WOSS_LIBADD@ 
+
+EXTRA_DIST = CMakeLists.txt

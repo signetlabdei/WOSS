@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   random-generator-definitions.h
  * @author Federico Guerra
  *
- * \brief  Definitions and library for woss::RandomGenerator class 
+ * @brief  Definitions and library for woss::RandomGenerator class 
  *
  * Definitions and library for woss::RandomGenerator class
  */
@@ -38,7 +38,7 @@
 namespace woss {
 
   /**
-  * \brief woss::RandomGenerator class
+  * @brief woss::RandomGenerator class
   *
   * Class for random value generation purposes
   **/
@@ -64,7 +64,7 @@ namespace woss {
     
     /**
     * RandomGenerator virtual factory method
-    * @param copy RandomGenerator to be copied
+    * @param seed seed value used to initialize the returned generator
     * @return a std::unique_ptr to a heap-allocated RandomGenerator object
     **/
     virtual std::unique_ptr<RandomGenerator> create( int seed ) const { return std::make_unique<RandomGenerator>(seed); }

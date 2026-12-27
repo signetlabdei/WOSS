@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2026 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -44,7 +44,8 @@ set(WOSS_SOURCES
     woss_def/altimetry-definitions.h woss_def/altimetry-definitions.cpp
     woss_def/custom-precision-double.h woss_def/custom-precision-double.cpp
     woss_def/singleton-definitions.h
-    woss_def/location-definitions.h woss_def/location-definitions.cpp
+    woss_def/definitions.h woss_def/definitions.cpp
+    woss_def/definitions-handler.h woss_def/definitions-handler.cpp
     woss_def/coordinates-definitions.h woss_def/coordinates-definitions.cpp
     woss_def/pressure-definitions.h woss_def/pressure-definitions.cpp
     woss_def/sediment-definitions.h woss_def/sediment-definitions.cpp
@@ -92,7 +93,7 @@ endif()
 
 if(NETCDF_FOUND)
     target_include_directories(WOSS PUBLIC ${NETCDF_INCLUDE_DIR})
-    target_link_libraries(WOSSPhy PUBLIC ${NETCDF_CXX_LIBRARY} ${NETCDF_LIBRARY})
+    target_link_libraries(WOSS PUBLIC ${NETCDF_CXX_LIBRARY} ${NETCDF_LIBRARY})
 elseif(NETCDF4_FOUND)
     target_include_directories(WOSS PUBLIC ${NETCDF4_INCLUDE_DIR})
     target_link_libraries(WOSS PUBLIC ${NETCDF4_CXX_LIBRARY} ${NETCDF4_LIBRARY} ${HDF5_LIBRARY})

@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -21,7 +21,7 @@
 
 SUBDIRS = doc doc/imgs woss woss/woss_def woss/woss_db woss_phy woss_phy/tcl_hooks samples tests m4
 
-EXTRA_DIST = autogen.sh CHANGELOG.md COPYRIGHT.md INSTALL.md LICENSE.md ACKNOWLEDGEMENTS.md Doxyfile
+EXTRA_DIST = CMakeLists.txt autogen.sh CHANGELOG.md COPYRIGHT.md INSTALL.md LICENSE.md ACKNOWLEDGEMENTS.md README.md Doxyfile
 
 ACLOCAL_AMFLAGS = -I m4
 

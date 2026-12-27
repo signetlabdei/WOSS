@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   res-reader.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::ResReader class
+ * @brief Provides the interface for woss::ResReader class
  *
  * Provides the interface for the woss::ResReader class
  */
@@ -45,7 +45,7 @@ namespace woss {
   class Woss;
 
   /**
-  * \brief Abstract class for channel simulator result files processing
+  * @brief Abstract class for channel simulator result files processing
   *
   * ResReader class has the task to read and process channel simulator result files
   */
@@ -80,6 +80,18 @@ namespace woss {
     virtual std::unique_ptr<Pressure> readAvgPressure( double frequency, double tx_depth, double start_rx_depth, double start_rx_range, double end_rx_depth, double end_rx_range ) = 0;
 
     /**
+    * Gets the average TimeArr value in given rx range-depth box
+    * @param frequency frequency [Hz]
+    * @param tx_depth transmitter depth [m]
+    * @param start_rx_depth start receiver depth [m]
+    * @param start_rx_range start receiver range [m]
+    * @param end_rx_depth end receiver depth [m]
+    * @param end_rx_range end receiver range [m]
+    * @return a std::unique_ptr to a valid TimeArr object; a not valid TimeArr if the result file hasn't been read yet
+    **/
+    virtual std::unique_ptr<TimeArr> readAvgTimeArr( double frequency, double tx_depth, double start_rx_depth, double start_rx_range, double end_rx_depth, double end_rx_range ) = 0;
+
+    /**
     * Gets a Pressure value of given range, depths
     * @param frequency frequency [hZ]
     * @param tx_depth transmitter depth [m]
@@ -98,6 +110,41 @@ namespace woss {
     * @return a std::unique_ptr to a valid TimeArr value; a not valid TimeArr if arr_file hasn't been read yet
     **/
     virtual std::unique_ptr<TimeArr> readTimeArr(double frequency, double tx_depth, double rx_depth, double rx_range ) const = 0;
+
+    /**
+    * Gets a TimeArr value for given range, depths and bearing angle theta (Bellhop 3D mode)
+    * @param frequency frequency [hZ]
+    * @param tx_depth transmitter depth [m]
+    * @param theta bearing angle [degrees]
+    * @param rx_depth receiver depth [m]
+    * @param rx_range receiver range [m]
+    * @return a std::unique_ptr to a valid TimeArr value; a not valid TimeArr if the file hasn't been read yet
+    **/
+    virtual std::unique_ptr<TimeArr> readTimeArr( double frequency, double tx_depth, double theta, double rx_depth, double rx_range ) const = 0;
+
+    /**
+    * Gets a Pressure value of given range, depths and bearing angle theta (Bellhop 3D mode)
+    * @param frequency frequency [hZ]
+    * @param tx_depth transmitter depth [m]
+    * @param theta bearing angle [degrees]
+    * @param rx_depth receiver depth [m]
+    * @param rx_range receiver range [m]
+    * @return a std::unique_ptr to a valid Pressure value; a not valid Pressure if the file hasn't been read yet
+    **/
+    virtual std::unique_ptr<Pressure> readPressure( double frequency, double tx_depth, double theta, double rx_depth, double rx_range ) const = 0;
+
+    /**
+    * Gets the average Pressure value in given rx range-depth box and bearing angle theta (Bellhop 3D mode)
+    * @param frequency frequency [hZ]
+    * @param tx_depth transmitter depth [m]
+    * @param theta bearing angle [degrees]
+    * @param start_rx_depth start receiver depth [m]
+    * @param start_rx_range start receiver range [m]
+    * @param end_rx_depth end receiver depth [m]
+    * @param end_rx_range end receiver range [m]
+    * @return a valid Pressure value; a not valid Pressure if the file hasn't been read yet
+    **/
+    virtual std::unique_ptr<Pressure> readAvgPressure( double frequency, double tx_depth, double theta, double start_rx_depth, double start_rx_range, double end_rx_depth, double end_rx_range ) = 0;
 
     /**
     * Gets the Woss pointer

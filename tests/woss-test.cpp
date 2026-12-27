@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2020 2025 Federico Guerra
+ * Copyright (C) 2020 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss-test.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::WossTest class
+ * @brief Provides the interface for woss::WossTest class
  *
  * Provides the interface for the woss::WossTest class
  */
@@ -39,13 +39,19 @@ using namespace woss;
 
 static constexpr inline double WH_SPACE_SAMPLING_DEFAULT = (0.0);
 static constexpr inline bool WH_DEBUG_DEFAULT = false;
+static constexpr inline bool WH_TIME_ARR_AVG_DEFAULT = (false);
+static constexpr inline bool WH_PRESSURE_AVG_DEFAULT = (false);
 static constexpr inline double WH_TIME_EVOLUTION_DEFAULT = (-1.0);
 static constexpr inline const char* WH_STRING_DEFAULT = "";
 static constexpr inline int WH_TOTAL_RUNS_DEFAULT = (5);
 static constexpr inline double WH_FREQUENCY_STEP_DEFAULT = (0.0);
-static constexpr inline double WH_TOTAL_RANGE_STEPS_DEFAULT = (3000.0);
+static constexpr inline double WH_TOTAL_RANGE_STEPS_DEFAULT = (3000);
 static constexpr inline double WH_TX_MIN_DEPTH_OFFSET_DEFAULT = (0.0);
 static constexpr inline double WH_TX_MAX_DEPTH_OFFSET_DEFAULT = (0.0);
+static constexpr inline double WH_TX_MIN_X_OFFSET_DEFAULT = (0.0);
+static constexpr inline double WH_TX_MAX_X_OFFSET_DEFAULT = (0.0);
+static constexpr inline double WH_TX_MIN_Y_OFFSET_DEFAULT = (0.0);
+static constexpr inline double WH_TX_MAX_Y_OFFSET_DEFAULT = (0.0);
 static constexpr inline int WH_TOTAL_TRANSMITTERS_DEFAULT = (1);
 static constexpr inline int WH_TOTAL_RX_DEPTHS_DEFAULT = (2);
 static constexpr inline double WH_RX_MIN_DEPTH_OFFSET_DEFAULT = (-0.1);
@@ -67,6 +73,17 @@ static constexpr inline const char* WH_ALTIMETRY_TYPE_DEFAULT = "L";
 static constexpr inline double WH_CONCURRENT_THREADS_DEFAULT = (0.0);
 static constexpr inline BellhopArrSyntax WH_BELLHOP_ARR_SYNTAX_DEFAULT = BellhopArrSyntax::BELLHOP_CREATOR_ARR_FILE_SYNTAX_2;
 static constexpr inline BellhopShdSyntax WH_BELLHOP_SHD_SYNTAX_DEFAULT = BellhopShdSyntax::BELLHOP_CREATOR_SHD_FILE_SYNTAX_1;
+static constexpr inline BellhopModel WH_BELLHOP_MODEL_DEFAULT = BellhopModel::BELLHOP_2D;
+static constexpr inline double WH_BELLHOP_MIN_THETA_RX_3D = (-10.0);
+static constexpr inline double WH_BELLHOP_MAX_THETA_RX_3D = (10.0);
+static constexpr inline int WH_BELLHOP_THETA_STEPS_RX_3D = (3);
+static constexpr inline double WH_BELLHOP_MIN_BETA_TX_3D = (-10.0);
+static constexpr inline double WH_BELLHOP_MAX_BETA_TX_3D = (10.0);
+static constexpr inline int WH_BELLHOP_BETA_STEPS_TX_3D = (3);
+static constexpr inline double WH_BELLHOP_BOX_X_3D = (-1.0);
+static constexpr inline double WH_BELLHOP_BOX_Y_3D = (-1.0);
+static constexpr inline double WH_BELLHOP_BOX_Y_RANGE_3D = (2000.0);
+static constexpr inline int WH_BELLHOP_BOX_Y_STEPS_3D = (15);
 static constexpr inline double WH_BOX_DEPTH = (-3000.0);
 static constexpr inline double WH_BOX_RANGE = (-3000.0);
 #if defined (WOSS_NETCDF_SUPPORT)
@@ -113,6 +130,28 @@ void WossException::printAndExit(const exception* e) {
 }
 
 
+bool WossTest::TimingScope::debug = false;
+
+
+WossTest::TimingScope::TimingScope( WossTest& owner_ref, const std::string& scope_label )
+: owner( owner_ref ),
+  label( scope_label ),
+  start_time( std::chrono::steady_clock::now() )
+{
+}
+
+
+WossTest::TimingScope::~TimingScope() {
+  auto end_time = std::chrono::steady_clock::now();
+  double elapsed_ms = std::chrono::duration<double, std::milli>( end_time - start_time ).count();
+
+  owner.recordTiming( label, elapsed_ms );
+
+  if (debug)
+    cout << "WossTest timing: " << label << " = " << elapsed_ms << " ms" << endl;
+}
+
+
 WossTest::WossTest ()
   : debug(false),
     ssp_proto (std::make_unique<SSP>()),
@@ -120,7 +159,7 @@ WossTest::WossTest ()
     pressure_proto (std::make_unique<Pressure>()),
     time_arr_proto (std::make_unique<TimeArr>()),
     transducer_proto (std::make_unique<Transducer>()),
-    altim_bret_proto (std::make_unique<AltimBretschneider>()),
+    altim_proto (std::make_unique<Altimetry>()),
     location_proto(std::make_unique<Location>()),
     woss_random_gen_stream (0),
     random_gen_proto (std::make_unique<RandomGenerator>()),
@@ -175,6 +214,10 @@ WossTest::WossTest ()
     total_range_steps (WH_TOTAL_RANGE_STEPS_DEFAULT),
     tx_min_depth_offset (WH_TX_MIN_DEPTH_OFFSET_DEFAULT),
     tx_max_depth_offset (WH_TX_MAX_DEPTH_OFFSET_DEFAULT),
+    tx_min_x_offset (WH_TX_MIN_X_OFFSET_DEFAULT),
+    tx_max_x_offset (WH_TX_MAX_X_OFFSET_DEFAULT),
+    tx_min_y_offset (WH_TX_MIN_Y_OFFSET_DEFAULT),
+    tx_max_y_offset (WH_TX_MAX_Y_OFFSET_DEFAULT),
     total_transmitters (WH_TOTAL_TRANSMITTERS_DEFAULT),
     total_rx_depths (WH_TOTAL_RX_DEPTHS_DEFAULT),
     rx_min_depth_offset (WH_RX_MIN_DEPTH_OFFSET_DEFAULT),
@@ -198,8 +241,19 @@ WossTest::WossTest ()
     bellhop_altim_type (WH_ALTIMETRY_TYPE_DEFAULT),
     bellhop_arr_syntax (WH_BELLHOP_ARR_SYNTAX_DEFAULT),
     bellhop_shd_syntax (WH_BELLHOP_SHD_SYNTAX_DEFAULT),
+    bellhop_model_type (WH_BELLHOP_MODEL_DEFAULT),
+    bellhop_min_theta_rx_3d (WH_BELLHOP_MIN_THETA_RX_3D),
+    bellhop_max_theta_rx_3d (WH_BELLHOP_MAX_THETA_RX_3D),
+    bellhop_theta_steps_rx_3d (WH_BELLHOP_THETA_STEPS_RX_3D),
+    bellhop_min_beta_tx_3d (WH_BELLHOP_MIN_BETA_TX_3D),
+    bellhop_max_beta_tx_3d (WH_BELLHOP_MAX_BETA_TX_3D),
+    bellhop_beta_steps_tx_3d (WH_BELLHOP_BETA_STEPS_TX_3D),
+    bellhop_box_x3D (WH_BELLHOP_BOX_X_3D),
+    bellhop_box_y3D (WH_BELLHOP_BOX_Y_3D),
+    bellhop_box_y_range3D (WH_BELLHOP_BOX_Y_RANGE_3D),
+    bellhop_box_y_steps3D (WH_BELLHOP_BOX_Y_STEPS_3D),
     sim_time (),
-    bellhop_creator (std::make_shared<BellhopCreator> ()),
+    bellhop_creator (std::make_shared<TestBellhopCreator> ()),
     box_depth (WH_BOX_DEPTH),
     box_range (WH_BOX_RANGE),
     woss_manager_debug (WH_DEBUG_DEFAULT),
@@ -208,18 +262,21 @@ WossTest::WossTest ()
     woss_manager_space_sampling (WH_SPACE_SAMPLING_DEFAULT),
     woss_manager_use_multithread (false),
     woss_manager_use_thread_pool (false),
+    time_arr_avg (WH_TIME_ARR_AVG_DEFAULT),
+    pressure_avg (WH_PRESSURE_AVG_DEFAULT),
     woss_manager_simple (std::make_shared< WossManagerSimple<WossManagerResDb> > ()),
     woss_manager_multi (std::make_shared< WossManagerSimple<WossManagerResDbMT> > ()),
     woss_transducer_handler_debug (WH_DEBUG_DEFAULT),
     woss_transducer_handler (std::make_shared<TransducerHandler> ()),
     woss_controller_debug (WH_DEBUG_DEFAULT),
     woss_controller (std::make_shared<WossController> ()),
-    initialized (false)
+    initialized (false),
+    timings_ms ()
 {
     def_handler.setSSP (std::move(ssp_proto));
     def_handler.setSediment (std::move(sediment_proto));
     def_handler.setTransducer (std::move(transducer_proto));
-    def_handler.setAltimetry (std::move(altim_bret_proto));
+    def_handler.setAltimetry (std::move(altim_proto));
     def_handler.setPressure (std::move(pressure_proto));
     def_handler.setTimeArr (std::move(time_arr_proto));
     def_handler.setLocation (std::move(location_proto));
@@ -359,6 +416,10 @@ void WossTest::init() {
     bellhop_creator->setTotalRangeSteps (total_range_steps);
     bellhop_creator->setTxMinDepthOffset (tx_min_depth_offset);
     bellhop_creator->setTxMaxDepthOffset (tx_max_depth_offset);
+    bellhop_creator->setTxMinXOffset (tx_min_x_offset);
+    bellhop_creator->setTxMaxXOffset (tx_max_x_offset);
+    bellhop_creator->setTxMinYOffset (tx_min_y_offset);
+    bellhop_creator->setTxMaxYOffset (tx_max_y_offset);
     bellhop_creator->setTotalTransmitters (total_transmitters);
     bellhop_creator->setRxTotalDepths (total_rx_depths);
     bellhop_creator->setRxMinDepthOffset (rx_min_depth_offset);
@@ -385,6 +446,17 @@ void WossTest::init() {
     bellhop_creator->setSimTime (sim_time);
     bellhop_creator->setBellhopArrSyntax (bellhop_arr_syntax);
     bellhop_creator->setBellhopShdSyntax (bellhop_shd_syntax);
+    bellhop_creator->setBellhopModel(bellhop_model_type);
+    bellhop_creator->setMinThetaRx3D(bellhop_min_theta_rx_3d);
+    bellhop_creator->setMaxThetaRx3D(bellhop_max_theta_rx_3d);
+    bellhop_creator->setThetaStepsRx3D(bellhop_theta_steps_rx_3d);
+    bellhop_creator->setMinBetaTx3D(bellhop_min_beta_tx_3d);
+    bellhop_creator->setMaxBetaTx3D(bellhop_max_beta_tx_3d);
+    bellhop_creator->setBetaStepsTx3D(bellhop_beta_steps_tx_3d);
+    bellhop_creator->setBoxX3D(bellhop_box_x3D);
+    bellhop_creator->setBoxY3D(bellhop_box_y3D);
+    bellhop_creator->setYRange3D(bellhop_box_y_range3D);
+    bellhop_creator->setYSteps3D(bellhop_box_y_steps3D);
     bellhop_creator->setBoxDepth(box_depth);
     bellhop_creator->setBoxRange(box_range);
     woss_controller->setWossCreator (bellhop_creator);
@@ -404,6 +476,8 @@ void WossTest::init() {
       woss_manager_simple->setDebugFlag (woss_manager_debug);
       woss_manager_simple->setTimeEvolutionActiveFlag (time_evolution_active);
       woss_manager_simple->setSpaceSampling (woss_manager_space_sampling);
+      woss_manager_simple->setTimeArrAvgFlag (time_arr_avg);
+      woss_manager_simple->setPressureAvgFlag (pressure_avg);
 
       woss_controller->setWossManager (woss_manager_simple);
     }
@@ -416,6 +490,8 @@ void WossTest::init() {
       woss_manager_multi->setSpaceSampling (woss_manager_space_sampling);
       woss_manager_multi->setConcurrentThreads (concurrent_threads);
       woss_manager_multi->setUseThreadPoolFlag (woss_manager_use_thread_pool);
+      woss_manager_multi->setTimeArrAvgFlag (time_arr_avg);
+      woss_manager_multi->setPressureAvgFlag (pressure_avg);
       woss_controller->setWossManager (woss_manager_multi);
     }
 
@@ -447,8 +523,16 @@ void WossTest::run() {
     init();
 
     doRun();
+
+    printTimings();
   }
   catch(const std::exception& e) { 
     WossException::printAndExit(&e);
+  }
+}
+
+void WossTest::printTimings() const {
+  for ( const auto& timing : timings_ms ) {
+    cout << "WossTest timing: " << timing.first << " = " << timing.second << " ms" << endl;
   }
 }

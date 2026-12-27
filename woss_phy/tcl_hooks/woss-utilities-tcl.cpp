@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss-utilities-tcl.cpp
  * @author Federico Guerra
  *
- * \brief  Implementation of woss::WossUtilitiesTcl class 
+ * @brief  Implementation of woss::WossUtilitiesTcl class 
  *
  * Implementation of woss::WossUtilitiesTcl class 
  */
@@ -167,7 +167,7 @@ int WossUtilitiesTcl::command(int argc, const char*const* argv) {
         return TCL_OK;
       }
       else if(strcasecmp(argv[1], "getDegBearing") == 0) { // lat long lat long     
-        double bearing = Coord(atof(argv[2]), atof(argv[3])).getInitialBearing( Coord(atof(argv[4]), atof(argv[5])) ) * M_PI / 180.0;
+        double bearing = Coord(atof(argv[2]), atof(argv[3])).getInitialBearing( Coord(atof(argv[4]), atof(argv[5])) ) * 180.0 / M_PI;
 
         if (debug) 
           std::cout << "WossUtilitiesTcl::command() getDecBearing called, tx latitude = " 

@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   ac-toolbox-shd-reader.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::ShdResReader and woss::ShdData classes
+ * @brief Provides the interface for woss::ShdResReader and woss::ShdData classes
  *
  * Provides the interface for the woss::ShdResReader and woss::ShdData classes
  */
@@ -45,7 +45,7 @@ namespace woss {
   
     
   /**
-  * \brief class for storing data of any acoustic toolbox SHD file
+  * @brief class for storing data of any acoustic toolbox SHD file
   *
   * class ShdData stores Pressure provided by any acoustic toolbox SHD file
   */
@@ -85,7 +85,7 @@ namespace woss {
     /**
     * Total number of transmitter depths
     */
-    int32_t Nsd;
+    int32_t Nsd = 0;
 
     /**
     * Pointer to an array of transmitter depths [m]
@@ -150,7 +150,7 @@ namespace woss {
   };
 
   /**
-  * \brief class for storing data of any acoustic toolbox SHD file
+  * @brief class for storing data of any acoustic toolbox SHD file
   *
   * class ShdData stores Pressure provided by any acoustic toolbox SHD file
   */
@@ -258,6 +258,9 @@ namespace woss {
     * @param array valid pointer to an array 
     * @param array_size size of passed array
     * @returns valid array index value
+    * @note Technical: indexes float32-native grids (tx_depths, rx_depths; legacy SYNTAX_0 arrays); 
+    *       nearest-cell quantizer (span/(size-1), midpoint ties up, clamped ends). 
+    *       Float64-native grids (rx_ranges, theta) use the double overload.
     */
     int getIndex( float value, float array[], int32_t array_size ) const;
 
@@ -267,12 +270,16 @@ namespace woss {
     * @param array valid pointer to an array 
     * @param array_size size of passed array
     * @returns valid array index value
+    * @note Technical: indexes float64-native grids (.arr Rr/theta, .shd v1 Rr); 
+    *       same nearest-cell quantizer as the float overload. 
+    *       Both overloads keep every reader quantizing each query in its array native precision 
+    *       (cross-reader parity at cell boundaries).
     */
     int getIndex( double value, double array[], int32_t array_size ) const;
   };
 
   /**
-  * \brief Class for reading and manipulating results provided by any acoustic toolbox SHD file
+  * @brief Class for reading and manipulating results provided by any acoustic toolbox SHD file
   *
   * Class ShdResReader stores Pressure provided by any acoustic toolbox SHD file in a ShdData. It also offers
   * Pressure manipulation and TimeArr conversion methods.
@@ -308,6 +315,19 @@ namespace woss {
     virtual std::unique_ptr<Pressure> readAvgPressure( double frequency, double tx_depth, double start_rx_depth, double start_rx_range, double end_rx_depth, double end_rx_range ) override;
 
     /**
+    * Gets the average TimeArr value in the given rx range-depth box, built on top of the
+    * box-average Pressure (readAvgPressure)
+    * @param frequency frequency [Hz]
+    * @param tx_depth transmitter depth [m]
+    * @param start_rx_depth start receiver depth [m]
+    * @param start_rx_range start receiver range [m]
+    * @param end_rx_depth end receiver depth [m]
+    * @param end_rx_range end receiver range [m]
+    * @return a std::unique_ptr to a valid TimeArr object; a not valid TimeArr if shd_file hasn't been read yet
+    **/
+    virtual std::unique_ptr<TimeArr> readAvgTimeArr( double frequency, double tx_depth, double start_rx_depth, double start_rx_range, double end_rx_depth, double end_rx_range ) override;
+
+    /**
     * Gets a Pressure value of given range, depths
     * @param frequency frequency [hZ]
     * @param tx_depth transmitter depth [m]
@@ -329,6 +349,45 @@ namespace woss {
     **/
     virtual std::unique_ptr<TimeArr> readTimeArr( double frequency, double tx_depth, double rx_depth, double rx_range ) const override; 
 
+
+    /**
+     * Gets a TimeArr value for given range, depths and bearing angle theta (Bellhop 3D mode).
+     * SHD 3D data is stored in ShdData_v1 (SYNTAX_1), so this reuses the theta-aware accessMap.
+     * @param frequency frequency [hZ]
+     * @param tx_depth transmitter depth [m]
+     * @param theta bearing angle [degrees]
+     * @param rx_depth receiver depth [m]
+     * @param rx_range receiver range [m]
+     * @return a std::unique_ptr to a valid woss::TimeArr value; a not valid woss::TimeArr if the file
+     *         has not been read or is not a 3D (Ntheta > 1) SYNTAX_1 SHD file
+     **/
+    virtual std::unique_ptr<TimeArr> readTimeArr( double frequency, double tx_depth, double theta, double rx_depth, double rx_range ) const override;
+
+    /**
+     * Gets a Pressure value for given range, depths and bearing angle theta (Bellhop 3D mode). Returned Pressure is the coherent sum of the computed TimeArr
+     * @param frequency frequency [hZ]
+     * @param tx_depth transmitter depth [m]
+     * @param theta bearing angle [degrees]
+     * @param rx_depth receiver depth [m]
+     * @param rx_range receiver range [m]
+     * @return a std::unique_ptr to valid woss::Pressure value; a not valid woss::Pressure if the file
+     *         has not been read or is not a 3D (Ntheta > 1) SYNTAX_1 SHD file
+     **/
+    virtual std::unique_ptr<Pressure> readPressure( double frequency, double tx_depth, double theta, double rx_depth, double rx_range ) const override;
+
+    /**
+     * Gets the average Pressure value in given rx range-depth box and bearing angle theta (Bellhop 3D mode) from ShdData_v1 Pressure array
+     * @param frequency frequency [hZ]
+     * @param tx_depth transmitter depth [m]
+     * @param theta bearing angle [degrees]
+     * @param start_rx_depth start receiver depth [m]
+     * @param start_rx_range start receiver range [m]
+     * @param end_rx_depth end receiver depth [m]
+     * @param end_rx_range end receiver range [m]
+     * @return a valid Pressure value; a not valid Pressure if the file has not been read or is not a 3D (Ntheta > 1) SYNTAX_1 SHD file
+     **/
+    virtual std::unique_ptr<Pressure> readAvgPressure( double frequency, double tx_depth, double theta, double start_rx_depth, double start_rx_range, double end_rx_depth, double end_rx_range ) override;
+
     protected:
 
     /**
@@ -340,6 +399,11 @@ namespace woss {
     * Boolean associated to the reading of SHD file data
     */
     bool shd_file_collected;
+
+    /**
+     * Boolean true when the SHD file is a Bellhop 3D mode file (SYNTAX_1 with Ntheta > 1)
+     */
+    bool is_3d_mode;
 
     /**
     * Input file stream 
@@ -365,6 +429,8 @@ namespace woss {
     double last_end_rx_depth;
 
     double last_end_rx_range;
+
+    double last_theta;
 
     std::complex<double> last_ret_value;
 

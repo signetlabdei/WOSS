@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   res-pressure-txt-db-creator.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::ResPressureTxtDbCreator class
+ * @brief Provides the interface for woss::ResPressureTxtDbCreator class
  *
  * Provides the interface for the woss::ResPressureTxtDbCreator class
  */
@@ -41,7 +41,7 @@ namespace woss {
   
     
   /**
-  * \brief DbCreator for textual Pressure database
+  * @brief DbCreator for textual Pressure database
   *
   * ResPressureTxtDbCreator implements WossDbCreator for textual Pressure database
   **/

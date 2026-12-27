@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   transducer-handler.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of the the woss::TransducerHandler class
+ * @brief Provides the implementation of the the woss::TransducerHandler class
  *
  * Provides the implementation of the the woss::TransducerHandler class
  */
@@ -80,8 +80,9 @@ std::unique_ptr<Transducer> TransducerHandler::getValue( const std::string& name
     return it->second->clone();
   }
   else {
-    const_cast<TransducerHandler&>(*this).initializeNotValid();
-    return transducer_map.find(TRANSDUCER_NOT_VALID)->second->clone();
+    // Miss: return a freshly created NOT_VALID transducer — the same prototype
+    // initializeNotValid() would store. The method stays const: no map mutation.
+    return SDefHandler::instance().createTransducer();
   }
 }
 

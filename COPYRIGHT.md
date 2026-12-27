@@ -2,12 +2,12 @@
 
 ## WOSS
 
-WOSS has been release under GPLv2 license.
+WOSS has been released under GPLv2 license:
 
 ```
 WOSS - World Ocean Simulation System -
 
-Copyright (C) 2009 2025 Federico Guerra 
+Copyright (C) 2009 2027 Federico Guerra 
 and regents of SIGNET lab, University of Padova 
 
 Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -63,8 +63,8 @@ ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  
 ### NetCDF
 
-The source files containing NetCDF code refer to this BSD-like and
-GPL compatible copyright:
+The source files containing NetCDF code refer to a BSD-like and
+GPL compatible license:
 
 ```
 Copyright 1993-2008 University Corporation for Atmospheric Research/Unidata
@@ -102,7 +102,7 @@ WITH THE ACCESS, USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ### Bellhop
 
-Bellhop program is published under the following copyright:
+Bellhop program is published under GPLv3 license:
 
 ```
 Copyright (C) 2009  Michael B. Porter
@@ -123,9 +123,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 ### TEOS-10
 
-TEOS-10 SSP formula code has been taken from has been taken from 
+TEOS-10 SSP formula code has been taken from 
 Gibbs SeaWater (GSW) Oceanographic Toolbox, which has published under the 
-folllowing copyright:
+following license:
 
 ```
 Copyright (c) 2011, SCOR/IAPSO WG127 (Scientific Committee on Oceanic Research/

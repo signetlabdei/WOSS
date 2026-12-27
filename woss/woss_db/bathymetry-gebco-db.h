@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   bathymetry-gebco-db.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::BathyGebcoDb class
+ * @brief Provides the interface for woss::BathyGebcoDb class
  *
  * Provides the interface for the woss::BathyGebcoDb class
  */
@@ -121,7 +121,7 @@ namespace woss {
   };
 
   /**
-  * \brief NetCDF specialization of WossNetcdfDb for GEBCO database
+  * @brief NetCDF specialization of WossNetcdfDb for GEBCO database
   *
   * NetCDF specialization of WossNetcdfDb for GEBCO database. It creates a NetCDF variable used to get requested bathymetry 
   * values
@@ -169,7 +169,7 @@ namespace woss {
     
     /**
     * Returns which GEBCO version is in use
-    * #return GEBCO_BATHY_TYPE instance
+    * @return GEBCO_BATHY_TYPE instance
     **/
     GEBCO_BATHY_TYPE getGebcoType() const { return gebco_type; }
 

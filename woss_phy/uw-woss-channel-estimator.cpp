@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   uw-woss-channel-estimator.cpp
  * @author Federico Guerra
  *
- * \brief  Provides the interface for ChannelEstimator class 
+ * @brief  Provides the interface for ChannelEstimator class 
  *
  * Provides the interface for ChannelEstimator class
  */
@@ -50,7 +50,10 @@ public:
 
 double ChannelEstimator::space_sampling = 0.0;
 
-ChannelEstimator::ChannelEstimator() {
+ChannelEstimator::ChannelEstimator()
+: debug_(0.0),
+  avg_coeff(0.5)
+{
   bind("debug_",&debug_);
   bind("avg_coeff_", &avg_coeff);
   bind("space_sampling_",&space_sampling);
@@ -163,7 +166,8 @@ public:
 
 
 ChEstimatorPlugIn::ChEstimatorPlugIn()
-: channel_estimator(nullptr)
+: channel_estimator(nullptr),
+  debug_(0.0)
 { 
   bind( "debug_", &debug_ );
 }
@@ -216,8 +220,13 @@ int ChEstimatorPlugIn::recvSyncClMsg( ClMessage* m ) {
     ClMsgChannelEstimation* msg = dynamic_cast< ClMsgChannelEstimation* >( m );
     assert(msg);
 
-    WossPosition* tx = channel_estimator->findMacAddress( msg->getTx() );
-    WossPosition* rx = channel_estimator->findMacAddress( msg->getRx() );
+    WossPosition* tx = nullptr;
+    WossPosition* rx = nullptr;
+
+    if ( channel_estimator ) {
+      tx = channel_estimator->findMacAddress( msg->getTx() );
+      rx = channel_estimator->findMacAddress( msg->getRx() );
+    }
     
     woss::CoordZ tx_coordz;
     woss::CoordZ rx_coordz;
@@ -256,6 +265,11 @@ int ChEstimatorPlugIn::recvSyncClMsg( ClMessage* m ) {
     ClMsgPositionGetDist* mgd;
     mgd = dynamic_cast<ClMsgPositionGetDist*>(m);
     assert(mgd);
+
+    if ( channel_estimator == nullptr ) {
+      std::cerr << "ChEstimatorPlugIn::recvSyncClMsg() ERROR, setChannelEstimator not called!" << std::endl;
+      return 0;
+    }
     //std::cerr << __PRETTY_FUNCTION__ << " received CLMSG_POSITION_GET_DIST" << std::endl; 
 
     WossPosition* tx = channel_estimator->findMacAddress( mgd->getId1() );

@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,21 +24,21 @@
  * @file   uw-woss-mpropagation.cpp
  * @author Federico Guerra
  *
- * \brief  Provides the implementation of WossMPropagation class 
+ * @brief  Provides the implementation of WossMPropagation class 
  *
  * Provides the implementation of WossMPropagation class
  */
 
 
-#include <uw-woss-position.h>
-#include <mpropagation.h>
 #include <iostream>
 #include <string>
 #include <sstream>
 #include <iomanip>
 #include <cmath>
+#include "uw-woss-mpropagation.h"
+#include <uw-woss-position.h>
+#include <mpropagation.h>
 #include <rng.h>
-#include <uw-woss-mpropagation.h>
 #include <woss-manager.h>
 
 
@@ -57,9 +57,12 @@ public:
 } class_WossMPropagation;
 
 
-WossMPropagation::WossMPropagation() 
- : woss_manager(nullptr),
-   write_gain_matrix(false)
+WossMPropagation::WossMPropagation()
+: woss_manager(nullptr),
+  std_gain_map(),
+  write_gain_matrix(false),
+  std_gain_out(),
+  std_gain_matrix_name()
 {
 
 }
@@ -70,26 +73,12 @@ int WossMPropagation::command(int argc, const char*const* argv) {
 
   if (argc==3) {
     if(strcasecmp(argv[1], "setwriteStdGainMatrix") == 0) {
-      int ret_val = 0;
-
       if (debug_) 
         cout << NOW << "  WossMPropagation::command() setwriteStdGainMatrix called"  << endl;
 
       std_gain_matrix_name = argv[2] ;
 
       write_gain_matrix = true;
-
-      std::string command = "rm -f " + std_gain_matrix_name;
-      if (std::system(nullptr)) {
-        ret_val = std::system(command.c_str());
-      }
-      command = "touch " + std_gain_matrix_name;
-      if (std::system(nullptr)) {
-        ret_val = std::system(command.c_str());
-      }
-
-      if (debug_) 
-        cout << NOW << "  WossMPropagation::command() setwriteStdGainMatrix ret_val = " << ret_val  << endl;
 
       return TCL_OK;
     }
@@ -206,7 +195,7 @@ double WossMPropagation::computeGain(Packet* p)  {
 
   if ( write_gain_matrix == true ) {
 //    double k = 1.75; // practical spreading
-    double std_gain_2 = uw.getAttenuation(curr_dist*1000.0, curr_freq/1000.0);
+    double std_gain_2 = uw.getAttenuation(curr_dist, curr_freq/1000.0);
 
     insertStdGainMatrix(sp, sp, 0);
     insertStdGainMatrix(sp, rp, std_gain_2 );
@@ -241,7 +230,7 @@ void WossMPropagation::writeStdGainMatrix() {
   std_gain_out.open(std_gain_matrix_name.c_str());
 
   if ( !std_gain_out ) {
-     cerr << NOW << "  WossMPropagation::printStdGainMatrix() error(s) in command setPrintGainMatrix" << endl;
+     cerr << NOW << "  WossMPropagation::writeStdGainMatrix() error(s) in command writeStdGainMatrix" << endl;
      exit(1);
   }
 

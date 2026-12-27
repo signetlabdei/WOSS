@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   bathymetry-utm-csv-db.h
  * @author Alberto Signori, Federico Guerra
  * 
- * \brief Provides the interface for woss::BathyUtmCsvDb class
+ * @brief Provides the interface for woss::BathyUtmCsvDb class
  *
  * Provides the interface for the woss::BathyUtmCsvDb class
  */
@@ -39,7 +39,7 @@
 namespace woss {
 
   /**
-  * \brief Specialization of WossTextualDb for UTM CSV database
+  * @brief Specialization of WossTextualDb for UTM CSV database
   *
   * Specialization of WossTextualDb for UTM CSV database. 
   * It creates a vector used to  get requested bathymetry values.
@@ -95,7 +95,7 @@ namespace woss {
     * 
     * @return the char separator
     **/
-    const char getCSVSeparator() const { return separator; }
+    char getCSVSeparator() const { return separator; }
     
   /**
     * Sets db resolution, in meters
@@ -213,17 +213,17 @@ namespace woss {
 
     double db_spacing; /**< spatial spacing of the db, in meters */
     
-    int total_northing_values; /**< Separator used in the csv file */
+    int total_northing_values; /**< Total number of northing grid points (rows) in the csv file */
     
-    int total_easting_values; /**< Separator used in the csv file */
+    int total_easting_values; /**< Total number of easting grid points (columns) in the csv file */
     
-    double range_easting_start; /**< Separator used in the csv file */
+    double range_easting_start; /**< Start easting of the covered range [m UTM] */
     
-    double range_easting_end; /**< Separator used in the csv file */
+    double range_easting_end; /**< End easting of the covered range [m UTM] */
     
-    double range_northing_start; /**< Separator used in the csv file */
+    double range_northing_start; /**< Start northing of the covered range [m UTM] */
     
-    double range_northing_end; /**< Separator used in the csv file */ 
+    double range_northing_end; /**< End northing of the covered range [m UTM] */ 
 
     bool approx_land_to_sea_surface; /**< Approximate land db points to sea surface */
 

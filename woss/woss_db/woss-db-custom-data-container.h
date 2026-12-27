@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss-db-custom-data-container.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::CustomDataContainer class
+ * @brief Provides the interface for woss::CustomDataContainer class
  *
  * Provides the interface for the woss::CustomDataContainer template class
  */
@@ -55,7 +55,7 @@ namespace woss {
 
 
   /**
-  * \brief Class for managing custom db data
+  * @brief Class for managing custom db data
   *
   * CustomDataContainer is a template that manages environmental data provided 
   * by the user. It sorts data by the first template parameter then by two doubles, (e.g. bearing 
@@ -95,14 +95,23 @@ namespace woss {
 
     public:
       
+    /**
+    * Sentinel keys of the custom-data geometry.
+    * DB_CDATA_ALL_MEDIUM_KEYS is the "all bearings" key, DB_CDATA_ALL_INNER_KEYS the "all ranges"
+    * key [m]. In the (tx, rx) lookup a row stored under DB_CDATA_ALL_INNER_KEYS matches every query
+    * of its (tx, bearing) group: in a group that contains only that key it answers every query, and
+    * in a group that also contains explicit range keys it is unreachable, because under
+    * std::less<double> it sorts last and is scored hypot(ort_dist, INF) = INF by the range scan.
+    * The exact-key get(t, b, r) path resolves it only for an exact all-keys query.
+    */
   #if __cplusplus >= 201103L // C++11 or later
     static constexpr double DB_CDATA_ALL_MEDIUM_KEYS = -190.0;
     
-    static constexpr double DB_CDATA_ALL_INNER_KEYS = -10.0;
+    static constexpr double DB_CDATA_ALL_INNER_KEYS = HUGE_VAL;
   #else
     static const double DB_CDATA_ALL_MEDIUM_KEYS = -190.0;
     
-    static const double DB_CDATA_ALL_INNER_KEYS = -10.0;
+    static const double DB_CDATA_ALL_INNER_KEYS = HUGE_VAL;
   #endif // __cplusplus == 201103L
     
     static const T DB_CDATA_ALL_OUTER_KEYS;
@@ -154,9 +163,12 @@ namespace woss {
     const std::optional< Data > get( const T& t = DB_CDATA_ALL_OUTER_KEYS, double b = DB_CDATA_ALL_MEDIUM_KEYS, double r = DB_CDATA_ALL_INNER_KEYS ) const;
 
     /**
-   * Finds and returns a const pointer to a Data for the nearest match in all generated keys 
-   * @param generator const reference to a T instance
-   * @param tobefound const reference to a T instance
+   * Finds and returns a const pointer to a Data for the nearest match in all generated keys.
+   * Rows stored under the range key DB_CDATA_ALL_INNER_KEYS (the "all ranges" wildcard) match every
+   * query of their (tx, bearing) group: a wildcard-only group always resolves to that row, a group
+   * that also holds explicit range keys always resolves among the explicit keys.
+    * @param tx const reference to a T instance
+    * @param rx const reference to a T instance
     * @returns std::optional to Data
     */   
     const std::optional< Data > get( const T& tx, const T& rx ) const;
@@ -183,7 +195,6 @@ namespace woss {
    *          Default value means valid for all possible doubles of MediumData
    * @param r double, default value is DB_CDATA_ALL_INNER_KEYS.
    *          Default value means valid for all possible doubles of InnerData
-   * @returns <i>true</i> if function was successful, <i>false</i> otherwise
    */
     void replace( const Data& data, const T& t = DB_CDATA_ALL_OUTER_KEYS, double b = DB_CDATA_ALL_MEDIUM_KEYS, double r = DB_CDATA_ALL_INNER_KEYS );
     
@@ -196,7 +207,6 @@ namespace woss {
    *          Default value means valid for all possible doubles of MediumData
    * @param r double, default value is DB_CDATA_ALL_INNER_KEYS.
    *          Default value means valid for all possible doubles of InnerData
-   * @returns <i>true</i> if function was successful, <i>false</i> otherwise
    */
     void erase( const T& t = DB_CDATA_ALL_OUTER_KEYS, double b = DB_CDATA_ALL_MEDIUM_KEYS, double r = DB_CDATA_ALL_INNER_KEYS );
 
@@ -295,9 +305,6 @@ namespace woss {
         return rit3->second;
       return {};
     }
-    if ( it3 == it2->second.end() ) 
-      return {};
-    return (it3->second);
   }
   
 
@@ -308,7 +315,6 @@ namespace woss {
     
     double curr_b;
     double curr_r;
-    double delta_b;
     double curr_dist;
     double min_dist = INFINITY;
     std::optional< Data > ret_val = {};
@@ -339,72 +345,109 @@ namespace woss {
         std::cout << "CustomDataContainer::get() curr bearing = " << curr_b * 180.0 / M_PI 
                   << "; curr range = " << curr_r << std::endl;
       
-      auto itb = it->second.cbegin();
-      if ( itb->first == DB_CDATA_ALL_MEDIUM_KEYS ) 
-        delta_b = 0;
-      else { 
+      // The original lookup used only lower_bound(curr_b) -- the first stored bearing >= the query
+      // bearing. That skips the exact bearing whenever the query falls just above a stored key
+      // (e.g. query 90.0003 deg vs stored 90.0002 deg), locking onto a far bearing and, for the
+      // Cartesian custom grid, producing degenerate / walled 2D bellhop.bty profiles. We now also
+      // inspect the bearing just below the query and keep the global 2D-min match. This is the
+      // standard nearest-bearing lookup: O(log B) instead of O(B), so 2D and 3D stay fast.
+      // Defensive guard : an empty intermediate map can never provide a match —
+      // skip this generator instead of dereferencing cbegin().
+      if ( it->second.empty() ) {
+        if ( debug )
+          std::cout << "CustomDataContainer::get() empty bearing map for tx = " << it->first << "; skipping" << std::endl;
+
+        continue;
+      }
+
+      CDCMediumCIt itb = it->second.cbegin();
+      if ( itb->first != DB_CDATA_ALL_MEDIUM_KEYS ) {
         itb = it->second.lower_bound( curr_b );
-        if ( itb == it->second.cend() ) 
+        if ( itb == it->second.cend() )
           itb = (++(it->second.rbegin())).base();
-        
-        delta_b = curr_b - itb->first;
-        if (delta_b < 0.0) 
-          delta_b = -delta_b;
-        if (delta_b > M_PI) 
-          delta_b = 2.0*M_PI - delta_b ;
       }
-      
-      double ort_dist = curr_r * sin(delta_b);
-      double ort_projection = std::sqrt( curr_r*curr_r - ort_dist*ort_dist ); 
-      
-      if ( debug ) 
-        std::cout << "CustomDataContainer::get() nearest bearing = " << itb->first * 180.0 / M_PI 
-                  << "; diff bearing = " << delta_b * 180.0 / M_PI << "; orthog distance = " << ort_dist 
-                  << "; orthog range projection = " << ort_projection << std::endl;
 
-      auto itr = itb->second.cbegin();
-      if ( itr->first == DB_CDATA_ALL_INNER_KEYS ) 
-        curr_dist = ort_dist;
-      else {
-        itr = itb->second.lower_bound( ort_projection );
-        if ( itr == itb->second.cbegin() || itr == itb->second.cend() || itr->first == ort_projection ) {
-          if ( itr == itb->second.cend() ) 
-            itr = (++(itb->second.rbegin())).base();
-          double adj_distance = std::abs( ort_projection - itr->first );
-          curr_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
+      for ( int cand = 0; cand < 2; cand++ ) {
+        if ( cand == 1 ) {
+          if ( itb == it->second.cbegin() )
+            break;
+          --itb;
         }
+
+        double delta_b;
+        if ( itb->first == DB_CDATA_ALL_MEDIUM_KEYS )
+          delta_b = 0;
         else {
-          double adj_distance = std::abs( ort_projection - itr->first );
-          double first_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
+          delta_b = curr_b - itb->first;
+          if (delta_b < 0.0)
+            delta_b = -delta_b;
+          if (delta_b > M_PI)
+            delta_b = 2.0*M_PI - delta_b ;
+        }
 
-          if(debug) 
-            std::cout << "CustomDataContainer::get() first try, range = " << itr->first 
-                      << "; dist = " << first_dist << std::endl; 
+        double ort_dist = curr_r * sin(delta_b);
+        double ort_projection = std::sqrt( curr_r*curr_r - ort_dist*ort_dist );
 
-          itr--;
-          adj_distance = std::abs( ort_projection - itr->first );
-          double before_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
-          
-          if (debug) 
-            std::cout << "CustomDataContainer::get() second try, range = " << itr->first 
-                      << "; dist = " << before_dist << std::endl; 
-                      
-          curr_dist = std::min( first_dist, before_dist );
-          if ( curr_dist == first_dist ) 
-            itr++;
+        if ( debug )
+          std::cout << "CustomDataContainer::get() candidate bearing = " << itb->first * 180.0 / M_PI
+                    << "; diff bearing = " << delta_b * 180.0 / M_PI << "; orthog distance = " << ort_dist
+                    << "; orthog range projection = " << ort_projection << std::endl;
+
+        // Defensive guard : skip a candidate whose range map is empty.
+        if ( itb->second.empty() ) {
+          if ( debug )
+            std::cout << "CustomDataContainer::get() empty range map for bearing = " << itb->first << "; skipping candidate" << std::endl;
+
+          continue;
+        }
+
+        auto itr = itb->second.begin();
+        if ( itr->first == DB_CDATA_ALL_INNER_KEYS )
+          curr_dist = ort_dist;
+        else {
+          itr = itb->second.lower_bound( ort_projection );
+          if ( itr == itb->second.begin() || itr == itb->second.end() || itr->first == ort_projection ) {
+            if ( itr == itb->second.end() )
+              itr = (++(itb->second.rbegin())).base();
+            double adj_distance = std::abs( ort_projection - itr->first );
+            curr_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
+          }
+          else {
+            double adj_distance = std::abs( ort_projection - itr->first );
+            double first_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
+
+            if(debug)
+              std::cout << "CustomDataContainer::get() first try, range = " << itr->first
+                        << "; dist = " << first_dist << std::endl;
+
+            itr--;
+            adj_distance = std::abs( ort_projection - itr->first );
+            double before_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
+
+            if (debug)
+              std::cout << "CustomDataContainer::get() second try, range = " << itr->first
+                        << "; dist = " << before_dist << std::endl;
+
+            curr_dist = std::min( first_dist, before_dist );
+            if ( curr_dist == first_dist )
+              itr++;
+          }
+        }
+        if ( debug )
+          std::cout << "CustomDataContainer::get() nearest range = " << itr->first << "; distance = " << curr_dist
+                    << "; min distance = " << min_dist << std::endl;
+
+        if ( curr_dist < min_dist ) {
+          min_dist = curr_dist;
+          ret_val = itr->second;
+          if ( curr_dist == 0 )
+            break;
         }
       }
-      if ( debug )
-         std::cout << "CustomDataContainer::get() nearest range = " << itr->first << "; distance = " << curr_dist 
-                   << "; min distance = " << min_dist << std::endl;
 
-      if ( curr_dist < min_dist ) {
-        min_dist = curr_dist;
-        ret_val = itr->second;
-        if ( curr_dist == 0 ) 
-          break;
-      }
-      
+      // A perfect (zero-distance) match anywhere in this tx can never be improved by another tx.
+      if ( min_dist == 0 )
+        break;
     }
 
     if ( debug && ret_val ) 
@@ -491,7 +534,7 @@ namespace woss {
 
 
   /**
-  * \brief Class for managing custom db data
+  * @brief Class for managing custom db data
   *
   * CustomDataTimeContainer is a template that manages environmental data provided 
   * by the user. It sorts data by the first template parameter then by two doubles, (e.g. bearing 
@@ -540,9 +583,15 @@ namespace woss {
 
     public:
 
+    /**
+    * Sentinel keys of the custom-data geometry (see CustomDataContainer for the lookup rule).
+    * DB_CDATA_ALL_MEDIUM_KEYS is the "all bearings" key, DB_CDATA_ALL_INNER_KEYS the "all ranges"
+    * key [m]. A row stored under DB_CDATA_ALL_INNER_KEYS matches every query of its
+    * (tx, bearing) group; the same rule applies to DB_CDATA_ALL_TIME_KEYS on the time axis.
+    */
     static constexpr inline double DB_CDATA_ALL_MEDIUM_KEYS = -190.0;
     
-    static constexpr inline double DB_CDATA_ALL_INNER_KEYS = -10.0;
+    static constexpr inline double DB_CDATA_ALL_INNER_KEYS = HUGE_VAL;
 
     static const T DB_CDATA_ALL_OUTER_KEYS;  
     
@@ -595,7 +644,10 @@ namespace woss {
     std::optional<Data> get( const T& t = DB_CDATA_ALL_OUTER_KEYS, double b = DB_CDATA_ALL_MEDIUM_KEYS, double r = DB_CDATA_ALL_INNER_KEYS, const Time& time_key = DB_CDATA_ALL_TIME_KEYS ) const;
     
     /**
-    * Finds and returns a std::optional to a Data for the nearest match in all generated keys 
+    * Finds and returns a std::optional to a Data for the nearest match in all generated keys.
+    * Rows stored under the range key DB_CDATA_ALL_INNER_KEYS (the "all ranges" wildcard) match every
+    * query of their (tx, bearing) group: a wildcard-only group always resolves to that row, a group
+    * that also holds explicit range keys always resolves among the explicit keys.
     * @param tx const reference to a T instance
     * @param rx const reference to a T instance
     * @param time_key const reference to a Time instance, default value is DB_CDATA_ALL_TIME_KEYS.
@@ -630,7 +682,6 @@ namespace woss {
     *          Default value means valid for all possible doubles of InnerData
     * @param time_key const reference to a Time instance, default value is DB_CDATA_ALL_TIME_KEYS.
     *          Default value means it is valid for all possible Time values of TimeData
-    * @returns <i>true</i> if function was successful, <i>false</i> otherwise
     */
     void replace( const Data& data, const T& t = DB_CDATA_ALL_OUTER_KEYS, double b = DB_CDATA_ALL_MEDIUM_KEYS, double r = DB_CDATA_ALL_INNER_KEYS, const Time& time_key = DB_CDATA_ALL_TIME_KEYS );
        
@@ -644,7 +695,6 @@ namespace woss {
     *          Default value means valid for all possible doubles of InnerData
     * @param time_key const reference to a Time instance, default value is DB_CDATA_ALL_TIME_KEYS.
     *          Default value means it is valid for all possible Time values of TimeData
-    * @returns <i>true</i> if function was successful, <i>false</i> otherwise
     */
     void erase( const T& t = DB_CDATA_ALL_OUTER_KEYS, double b = DB_CDATA_ALL_MEDIUM_KEYS, double r = DB_CDATA_ALL_INNER_KEYS, const Time& time_key = DB_CDATA_ALL_TIME_KEYS);
    
@@ -698,12 +748,7 @@ namespace woss {
     
     /**
     * Finds the given keys. Returns a std::optional
-    * @param t const reference to a T instance, default value is DB_CDATA_ALL_OUTER_KEYS.
-    *          Default value means valid for all possible instances of T
-    * @param b double, default value is DB_CDATA_ALL_MEDIUM_KEYS.
-    *          Default value means valid for all possible doubles of MediumData
-    * @param r double, default value is DB_CDATA_ALL_INNER_KEYS.
-    *          Default value means valid for all possible doubles of InnerData
+    * @param time_data const reference to a TimeData object
     * @param time_key const reference to a Time instance, default value is DB_CDATA_ALL_TIME_KEYS.
     *          Default value means it is valid for all possible Time values of TimeData  
     * @returns std::optional to a Data object
@@ -763,9 +808,6 @@ namespace woss {
             return calculateData(rit3->second, time_key);
           return { };
       }
-      if ( it3 == it2->second.end() ) 
-        return { };
-      return calculateData(it3->second, time_key);
   }
 
 
@@ -776,7 +818,6 @@ namespace woss {
 
       double curr_b;
       double curr_r;
-      double delta_b;
 
       double curr_dist;
       double min_dist = INFINITY;
@@ -789,7 +830,7 @@ namespace woss {
       }
       const TimeData* time_data_ptr = nullptr;
       
-      for ( CDCCIt it = data_map.begin(); it != data_map.end(); it++ ) {
+      for ( CDCCIt it = data_map.begin(); it != data_map.end(); ++it ) {
           if ( debug ) 
             std::cout << "CustomDataTimeContainer::get() start T = " << it->first << "; end T = " << rx << std::endl;
 
@@ -809,70 +850,104 @@ namespace woss {
             std::cout << "CustomDataTimeContainer::get() curr bearing = " << curr_b * 180.0 / M_PI
                       << "; curr range = " << curr_r << std::endl;
 
-          CDCMediumCIt itb = it->second.begin();
-          if ( itb->first == DB_CDATA_ALL_MEDIUM_KEYS ) 
-            delta_b = 0;
-          else {
-              itb = it->second.lower_bound( curr_b );
-              if ( itb == it->second.end() ) 
-                itb = (++(it->second.rbegin())).base();
+          // Defensive guard : an empty intermediate map can never provide a match —
+          // skip this generator instead of dereferencing cbegin().
+          if ( it->second.empty() ) {
+            if ( debug )
+              std::cout << "CustomDataTimeContainer::get() empty bearing map for tx = " << it->first << "; skipping" << std::endl;
 
-              delta_b = curr_b - itb->first;
-              if (delta_b < 0.0) 
-                delta_b = -delta_b;
-              if (delta_b > M_PI) 
-                delta_b = 2.0*M_PI - delta_b ;
+            continue;
           }
 
-          double ort_dist = curr_r * sin(delta_b);
-          double ort_projection = std::sqrt( curr_r*curr_r - ort_dist*ort_dist );
+          CDCMediumCIt itb = it->second.cbegin();
+          if ( itb->first != DB_CDATA_ALL_MEDIUM_KEYS ) {
+            itb = it->second.lower_bound( curr_b );
+            if ( itb == it->second.cend() )
+              itb = (++(it->second.rbegin())).base();
+          }
 
-          if ( debug ) 
-            std::cout << "CustomDataTimeContainer::get() nearest bearing = " << itb->first * 180.0 / M_PI
-                      << "; diff bearing = " << delta_b * 180.0 / M_PI << "; orthog distance = " << ort_dist
-                      << "; orthog range projection = " << ort_projection << std::endl;
+          for ( int cand = 0; cand < 2; cand++ ) {
+            if ( cand == 1 ) {
+              if ( itb == it->second.cbegin() )
+                break;
+              --itb;
+            }
 
-          CDCInnerCIt itr = itb->second.begin();
-          if ( itr->first == DB_CDATA_ALL_INNER_KEYS ) 
-            curr_dist = ort_dist;
-          else {
+            double delta_b;
+            if ( itb->first == DB_CDATA_ALL_MEDIUM_KEYS )
+              delta_b = 0;
+            else {
+              delta_b = curr_b - itb->first;
+              if (delta_b < 0.0)
+                delta_b = -delta_b;
+              if (delta_b > M_PI)
+                delta_b = 2.0*M_PI - delta_b ;
+            }
+
+            double ort_dist = curr_r * sin(delta_b);
+            double ort_projection = std::sqrt( curr_r*curr_r - ort_dist*ort_dist );
+
+            if ( debug )
+              std::cout << "CustomDataTimeContainer::get() nearest bearing = " << itb->first * 180.0 / M_PI
+                        << "; diff bearing = " << delta_b * 180.0 / M_PI << "; orthog distance = " << ort_dist
+                        << "; orthog range projection = " << ort_projection << std::endl;
+
+            // Defensive guard : skip a candidate whose range map is empty.
+            if ( itb->second.empty() ) {
+              if ( debug )
+                std::cout << "CustomDataTimeContainer::get() empty range map for bearing = " << itb->first << "; skipping candidate" << std::endl;
+
+              continue;
+            }
+
+            CDCInnerCIt itr = itb->second.begin();
+            if ( itr->first == DB_CDATA_ALL_INNER_KEYS )
+              curr_dist = ort_dist;
+            else {
               itr = itb->second.lower_bound( ort_projection );
               if ( itr == itb->second.begin() || itr == itb->second.end() || itr->first == ort_projection ) {
-                  if ( itr == itb->second.end() ) itr = (++(itb->second.rbegin())).base();
-                  double adj_distance = std::abs( ort_projection - itr->first );
-                  curr_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
+                if ( itr == itb->second.end() )
+                  itr = (++(itb->second.rbegin())).base();
+                double adj_distance = std::abs( ort_projection - itr->first );
+                curr_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
               }
               else {
-                  double adj_distance = std::abs( ort_projection - itr->first );
-                  double first_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
+                double adj_distance = std::abs( ort_projection - itr->first );
+                double first_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
 
-                  if (debug) 
-                    std::cout << "CustomDataTimeContainer::get() first try, range = " << itr->first
-                              << "; dist = " << first_dist << std::endl;
+                if (debug)
+                  std::cout << "CustomDataTimeContainer::get() first try, range = " << itr->first
+                            << "; dist = " << first_dist << std::endl;
 
-                  itr--;
-                  adj_distance = std::abs( ort_projection - itr->first );
-                  double before_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
+                itr--;
+                adj_distance = std::abs( ort_projection - itr->first );
+                double before_dist = std::sqrt( ort_projection*ort_projection + adj_distance*adj_distance );
 
-                  if (debug) 
-                    std::cout << "CustomDataTimeContainer::get() second try, range = " << itr->first
-                              << "; dist = " << before_dist << std::endl;
+                if (debug)
+                  std::cout << "CustomDataTimeContainer::get() second try, range = " << itr->first
+                            << "; dist = " << before_dist << std::endl;
 
-                  curr_dist = std::min( first_dist, before_dist );
-                  if ( curr_dist == first_dist ) 
-                    itr++;
+                curr_dist = std::min( first_dist, before_dist );
+                if ( curr_dist == first_dist )
+                  itr++;
               }
-          }
-          if ( debug ) 
-            std::cout << "CustomDataTimeContainer::get() nearest range = " << itr->first << "; distance = " << curr_dist
-                      << "; min distance = " << min_dist << std::endl;
+            }
 
-          if ( curr_dist < min_dist ) {
+            if ( debug )
+              std::cout << "CustomDataTimeContainer::get() nearest range = " << itr->first << "; distance = " << curr_dist
+                        << "; min distance = " << min_dist << std::endl;
+
+            if ( curr_dist < min_dist ) {
               min_dist = curr_dist;
               time_data_ptr = &(itr->second);
-              if ( curr_dist == 0 ) 
+              if ( curr_dist == 0 )
                 break;
+            }
           }
+
+          // A perfect (zero-distance) match anywhere in this tx can never be improved by another tx.
+          if ( min_dist == 0 )
+            break;
 
       }
 

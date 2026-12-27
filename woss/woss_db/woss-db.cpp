@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   woss-db.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::WossDb class
+ * @brief Provides the implementation of woss::WossDb class
  *
  * Provides the implementation of woss::WossDb class
  */
@@ -104,6 +104,10 @@ bool WossNetcdfDb::openConnection() {
 }
 
 bool WossNetcdfDb::closeConnection() {
+  // Defensive guard: a DB constructed but never opened has no handle to close.
+  if (netcdf_db == nullptr)
+    return true;
+
   netcdf_db->close();
   return true;
 }

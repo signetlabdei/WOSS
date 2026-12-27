@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   woss.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::Woss and woss::WossResReader classes
+ * @brief Provides the interface for woss::Woss and woss::WossResReader classes
  *
  * Provides the interface for the woss::Woss and woss::WossResReader classes
  */
@@ -36,6 +36,7 @@
 #include <set>
 #include <map>
 #include <climits>
+#include <cassert>
 #ifdef WOSS_MULTITHREAD
 #include <atomic>
 #endif // WOSS_MULTITHREAD
@@ -68,7 +69,7 @@ namespace woss {
   static constexpr inline int WOSS_MAX_RANGE = INT_MAX;      /**< Default maximum range value [m] */
 
   /**
-  * \brief Abstract class that provides the interface for initializing and running a channel simulator
+  * @brief Abstract class that provides the interface for initializing and running a channel simulator
   *
   * Woss class has the task to properly initialize and run a channel simulator and to provide its results 
   * ( with the optional aid of ResReader class ).
@@ -155,6 +156,53 @@ namespace woss {
     virtual std::unique_ptr<TimeArr> getTimeArr( double frequency, double tx_depth, double rx_depth, double rx_range ) const = 0;
 
     /**
+    * Gets the average TimeArr value in the given rx range-depth box
+    * @param frequency frequency [Hz]
+    * @param tx_depth transmitter depth [m]
+    * @param start_rx_depth start receiver depth [m]
+    * @param start_rx_range start receiver range [m]
+    * @param end_rx_depth end receiver depth [m]
+    * @param end_rx_range end receiver range [m]
+    * @returns std::unique_ptr to a valid TimeArr object
+    **/
+    virtual std::unique_ptr<TimeArr> getAvgTimeArr( double frequency, double tx_depth, double start_rx_depth = WOSS_MIN_DEPTH, double start_rx_range = WOSS_MIN_RANGE, double end_rx_depth = WOSS_MAX_DEPTH , double end_rx_range = WOSS_MAX_RANGE ) const = 0;
+
+   /**
+    * Gets a TimeArr value for given range, depths and bearing angle theta (3D mode)
+    * @param frequency frequency [hZ]
+    * @param tx_depth transmitter depth [m]
+    * @param theta bearing angle [degrees]
+    * @param rx_depth receiver depth [m]
+    * @param rx_range receiver range [m]
+    * @return a std::unique_ptr to a valid TimeArr value; a not valid TimeArr if arr_file hasn't been read yet
+    **/
+    virtual std::unique_ptr<TimeArr> getTimeArr( double frequency, double tx_depth, double theta, double rx_depth, double rx_range ) const = 0;
+
+    /**
+    * Gets a Pressure value of given range, depths and bearing angle theta (3D mode)
+    * @param frequency frequency [hZ]
+    * @param tx_depth transmitter depth [m]
+    * @param theta bearing angle [degrees]
+    * @param rx_depth receiver depth [m]
+    * @param rx_range receiver range [m]
+    * @return a std::unique_ptr to a valid Pressure value; a not valid Pressure if arr_file hasn't been read yet
+    **/
+    virtual std::unique_ptr<Pressure> getPressure( double frequency, double tx_depth, double theta, double rx_depth, double rx_range ) const = 0;
+
+    /**
+    * Gets the average Pressure value in given rx range-depth box and bearing angle theta (3D mode)
+    * @param frequency frequency [hZ]
+    * @param tx_depth transmitter depth [m]
+    * @param theta bearing angle [degrees]
+    * @param start_rx_depth start receiver depth [m]
+    * @param start_rx_range start receiver range [m]
+    * @param end_rx_depth end receiver depth [m]
+    * @param end_rx_range end receiver range [m]
+    * @return a valid Pressure value; a not valid Pressure if shd_file hasn't been read yet
+    **/
+    virtual std::unique_ptr<Pressure> getAvgPressure( double frequency, double tx_depth, double theta, double start_rx_depth, double start_rx_range, double end_rx_depth, double end_rx_range ) const = 0;
+
+    /**
     * Sets debug flag
     * @param flag debug flag
     * @return reference to <b>*this</b>
@@ -177,7 +225,7 @@ namespace woss {
 
     /**
     * Sets the WossDbManager pointer
-    * @param path shared_ptr<WossDbManager> pointer
+    * @param ptr shared_ptr<WossDbManager> pointer
     * @return reference to <b>*this</b>
     **/
     Woss& setWossDbManager( const std::shared_ptr<WossDbManager>& ptr ) { db_manager = ptr; return *this; }
@@ -241,14 +289,14 @@ namespace woss {
 
     /**
     * Sets start date time
-    * @param coordz const reference to a valid Time object
+    * @param start_t const reference to a valid Time object
     * @return reference to <b>*this</b>
     **/
     Woss& setStartTime( const Time& start_t ) { start_time = start_t; return *this; }
 
     /**
     * Sets end date time
-    * @param coordz const reference to a valid Time object
+    * @param end_t const reference to a valid Time object
     * @return reference to <b>*this</b>
     **/
     Woss& setEndTime( const Time& end_t ) { end_time = end_t; return *this; }  
@@ -282,13 +330,19 @@ namespace woss {
     * Returns the minimum frequency in use
     * @returns frequency value [Hz]
     **/
-    double getMinFrequency() const { return( *( frequencies.begin() ) ); }
+    double getMinFrequency() const { 
+      assert( !frequencies.empty() );
+      return( *( frequencies.begin() ) ); 
+    }
 
     /**
     * Returns the maximum frequency in use
     * @returns frequency value [Hz]
     **/
-    double getMaxFrequency() const { return( *( frequencies.rbegin() ) ); } 
+    double getMaxFrequency() const { 
+      assert( !frequencies.empty() );
+      return( *( frequencies.rbegin() ) ); 
+    } 
 
     /**
     * Returns a const iterator to the beginning of FreqSet in use
@@ -545,7 +599,7 @@ namespace woss {
 
 
   /**
-  * \brief Woss class with ResReader objects for reading simulated results 
+  * @brief Woss class with ResReader objects for reading simulated results 
   *
   * WossResReader implements Woss with the add of a ResReaderMap object for reading and further refination purposes
   * 

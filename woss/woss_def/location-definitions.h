@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   location-definitions.h
  * @author Federico Guerra
  *
- * \brief  Definitions and library for woss::Location class 
+ * @brief  Definitions and library for woss::Location class 
  *
  * Definitions and library for woss::Location class
  */
@@ -45,7 +45,7 @@ namespace woss {
   static constexpr inline double LOCATION_COMPARISON_DISTANCE = (0.0);
 
   /**
-  * \brief Class that stores the coordinates of moving entity
+  * @brief Class that stores the coordinates of moving entity
   *
   * The woss::Location class has the task of storing the geographical coordinates of a moving entity
   **/
@@ -132,13 +132,13 @@ namespace woss {
   
     /**
     * Sets initial longitude
-    * @param lat valid longitude [decimal degrees]
+    * @param lon valid longitude [decimal degrees]
     **/  
     virtual void setLongitude( double lon );
 
     /**
     * Sets initial depth
-    * @param lat valid depth [m]
+    * @param depth valid depth [m]
     **/
     virtual void setDepth( double depth );
 

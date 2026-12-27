@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -21,10 +21,10 @@
 
 
 /**
- * @file   bellhop-creator.cpp
+ * @file   bellhop-creator-tcl.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::BellhopCreator class
+ * @brief Provides the implementation of woss::BellhopCreator class
  *
  * Provides the implementation of the woss::BellhopCreator class
  */
@@ -49,11 +49,20 @@ public:
 
 
 BellhopCreatorTcl::BellhopCreatorTcl() 
-: BellhopCreator()
+: BellhopCreator(),
+  debug_(0.0),
+  woss_debug_(0.0),
+  woss_clean_workdir_(0.0),
+  bellhop_arr_syntax_(0),
+  bellhop_shd_syntax_(0)
 { 
   bind( "total_range_steps", &cctotal_range_steps.accessAllLocations() );
   bind( "tx_min_depth_offset", &cctx_min_depth_offset.accessAllLocations() );
   bind( "tx_max_depth_offset", &cctx_max_depth_offset.accessAllLocations() );
+  bind( "tx_min_x_offset", &cctx_min_x_offset.accessAllLocations() );
+  bind( "tx_max_x_offset", &cctx_max_x_offset.accessAllLocations() );
+  bind( "tx_min_y_offset", &cctx_min_y_offset.accessAllLocations() );
+  bind( "tx_max_y_offset", &cctx_max_y_offset.accessAllLocations() );
   bind( "total_transmitters", &cctotal_transmitters.accessAllLocations() );
   bind( "total_rx_depths", &cctotal_rx_depths.accessAllLocations() );
   bind( "rx_min_depth_offset", &ccrx_min_depth_offset.accessAllLocations() );
@@ -68,6 +77,16 @@ BellhopCreatorTcl::BellhopCreatorTcl()
   bind( "normalized_ssp_depth_steps", &ccnormalized_ssp_depth_steps.accessAllLocations() );
   bind( "box_depth", &ccbox_depth.accessAllLocations() );
   bind( "box_range", &ccbox_range.accessAllLocations() );
+  bind( "box_x_3d",       &ccbox_x_3d.accessAllLocations() );
+  bind( "box_y_3d",       &ccbox_y_3d.accessAllLocations() );
+  bind( "y_range_3d",     &ccy_range_3d.accessAllLocations() );
+  bind( "y_steps_3d",     &ccy_steps_3d.accessAllLocations() );
+  bind( "min_theta_rx_3d",   &ccmin_theta_rx_3d.accessAllLocations() );
+  bind( "max_theta_rx_3d",   &ccmax_theta_rx_3d.accessAllLocations() );
+  bind( "theta_steps_rx_3d",    &cctotal_theta_steps_rx_3d.accessAllLocations() );
+  bind( "min_beta_tx_3d",   &ccmin_beta_tx_3d.accessAllLocations() );
+  bind( "max_beta_tx_3d",   &ccmax_beta_tx_3d.accessAllLocations() );
+  bind( "beta_steps_3d",    &cctotal_beta_steps_3d.accessAllLocations() );
   bind( "woss_debug", &woss_debug_);
   bind( "debug", &debug_);  
   bind( "woss_clean_workdir", &woss_clean_workdir_);  
@@ -308,7 +327,11 @@ int BellhopCreatorTcl::command( int argc, const char*const* argv ) {
       else
         rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
       
-      cctotal_range_steps.replace( atoi(argv[4]), tx_shr, rx_shr );
+      const int req_value = atoi(argv[4]);
+      const int eff_value = ACToolboxWoss::normalizeRangeSteps( req_value );
+      warnStepsNormalized( "BellhopCreatorTcl::setRangeSteps", req_value, eff_value );
+
+      cctotal_range_steps.replace( eff_value, tx_shr, rx_shr );
       
       return TCL_OK;
     }
@@ -594,7 +617,7 @@ int BellhopCreatorTcl::command( int argc, const char*const* argv ) {
       else
         rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
       
-      ccbox_depth.replace( atoi(argv[4]), tx_shr, rx_shr );
+      ccbox_depth.replace( atof(argv[4]), tx_shr, rx_shr );
       
       return TCL_OK;
     }
@@ -616,10 +639,374 @@ int BellhopCreatorTcl::command( int argc, const char*const* argv ) {
       else
         rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
       
-      ccbox_range.replace( atoi(argv[4]), tx_shr, rx_shr );
+      ccbox_range.replace( atof(argv[4]), tx_shr, rx_shr );
       
       return TCL_OK;
     }       
+
+    else if(strcasecmp(argv[1], "setBoxX3D") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      ccbox_x_3d.replace( atof(argv[4]), tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setBoxX3D called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setBoxY3D") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      ccbox_y_3d.replace( atof(argv[4]), tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setBoxY3D called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setYRange3D") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      ccy_range_3d.replace( atof(argv[4]), tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setYRange3D called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setMinThetaRx3D") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      ccmin_theta_rx_3d.replace( atof(argv[4]), tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setMinThetaRx3D called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setMaxThetaRx3D") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      ccmax_theta_rx_3d.replace( atof(argv[4]), tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setMaxThetaRx3D called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setThetaStepsRx3D") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCInt::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCInt::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      const int req_value = atoi(argv[4]);
+      const int eff_value = ACToolboxWoss::normalizeThetaSteps3D( req_value );
+      warnStepsNormalized( "BellhopCreatorTcl::setThetaStepsRx3D", req_value, eff_value );
+
+      cctotal_theta_steps_rx_3d.replace( eff_value, tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setThetaStepsRx3D called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setMinBetaTx3D") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      ccmin_beta_tx_3d.replace( atof(argv[4]), tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setMinBetaTx3D called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setMaxBetaTx3D") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      ccmax_beta_tx_3d.replace( atof(argv[4]), tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setMaxBetaTx3D called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setBetaStepsTx3D") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCInt::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCInt::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      const int req_value = atoi(argv[4]);
+      const int eff_value = ACToolboxWoss::normalizeThetaSteps3D( req_value );
+      warnStepsNormalized( "BellhopCreatorTcl::setBetaStepsTx3D", req_value, eff_value );
+
+      cctotal_beta_steps_3d.replace( eff_value, tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setBetaStepsTx3D called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+
+    else if(strcasecmp(argv[1], "setYSteps3D") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCInt::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCInt::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      const int req_value = atoi(argv[4]);
+      const int eff_value = ACToolboxWoss::normalizeYSteps3D( req_value );
+      warnStepsNormalized( "BellhopCreatorTcl::setYSteps3D", req_value, eff_value );
+
+      ccy_steps_3d.replace( eff_value, tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setYSteps3D called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setTxMinXOffset") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      cctx_min_x_offset.replace( atof(argv[4]), tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setTxMinXOffset called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setTxMaxXOffset") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      cctx_max_x_offset.replace( atof(argv[4]), tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setTxMaxXOffset called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setTxMinYOffset") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      cctx_min_y_offset.replace( atof(argv[4]), tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setTxMinYOffset called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setTxMaxYOffset") == 0) {
+      Location* tx = nullptr;
+      std::shared_ptr<Location> tx_shr;
+      Location* rx = nullptr;
+      std::shared_ptr<Location> rx_shr;
+      
+      tx = dynamic_cast< Location* >( tcl.lookup(argv[2]) );
+      if (!tx ) 
+        tx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        tx_shr = std::shared_ptr<Location> (tx, [](Location* ptr) {});
+      
+      rx = dynamic_cast< Location* >( tcl.lookup(argv[3]) );
+      if (!rx ) 
+        rx_shr = CCDouble::ALL_LOCATIONS;
+      else
+        rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
+      
+      cctx_max_y_offset.replace( atof(argv[4]), tx_shr, rx_shr );
+      
+      if (debug) 
+        std::cout << "BellhopCreatorTcl::command() setTxMaxYOffset called, value = " << argv[4] << std::endl;
+      
+      return TCL_OK;
+    }
     else if(strcasecmp(argv[1], "setTotalRuns") == 0) {
       Location* tx = nullptr;
       std::shared_ptr<Location> tx_shr;
@@ -640,7 +1027,7 @@ int BellhopCreatorTcl::command( int argc, const char*const* argv ) {
       
       cctotal_runs.replace( atoi(argv[4]), tx_shr, rx_shr );
       
-      if (debug) std::cout << "BellhopCreatorTcl::command() setWorkDirPath called, value = " << argv[4] << std::endl;
+      if (debug) std::cout << "BellhopCreatorTcl::command() setTotalRuns called, value = " << argv[4] << std::endl;
       return TCL_OK;
     }
     else if(strcasecmp(argv[1], "setEvolutionTimeQuantum") == 0) {
@@ -686,7 +1073,7 @@ int BellhopCreatorTcl::command( int argc, const char*const* argv ) {
       else
         rx_shr = std::shared_ptr<Location> (rx, [](Location* ptr) {});
       
-      ccfrequency_step.replace( atoi(argv[4]), tx_shr, rx_shr );
+      ccfrequency_step.replace( atof(argv[4]), tx_shr, rx_shr );
       
       if (debug) 
         std::cout << "BellhopCreatorTcl::command() setFrequencyStep called, value = " << argv[4] << std::endl;
@@ -722,6 +1109,22 @@ int BellhopCreatorTcl::command( int argc, const char*const* argv ) {
       if (debug) 
         std::cout << "BellhopCreatorTcl::command() setBellhopBinName called, bin name = " << argv[2] << std::endl;
 
+      return TCL_OK;
+    }
+    else if(strcasecmp(argv[1], "setBellhopModel") == 0) {
+      if (strcasecmp(argv[2], "2D") == 0)
+        setBellhopModel( BellhopModel::BELLHOP_2D );
+      else if (strcasecmp(argv[2], "3D") == 0)
+        setBellhopModel( BellhopModel::BELLHOP_3D );
+      else if (strcasecmp(argv[2], "N2D") == 0)
+        setBellhopModel( BellhopModel::BELLHOP_N2D );
+      else {
+        std::cerr << "BellhopCreatorTcl::command() setBellhopModel() ERROR: invalid mode '" << argv[2]
+                  << "' (use 2D, 3D or N2D)" << std::endl;
+        return TCL_ERROR;
+      }
+      if (debug)
+        std::cout << "BellhopCreatorTcl::command() setBellhopModel called, mode = " << argv[2] << std::endl;
       return TCL_OK;
     }
   }

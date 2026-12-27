@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,15 +24,16 @@
  * @file   uw-woss-cbr.cpp
  * @author Federico Guerra
  *
- * \brief  Provides the implementation of WossCbrModule class 
+ * @brief  Provides the implementation of WossCbrModule class 
  *
  * Provides the implementation of WossCbrModule class 
  */
 
 
-#include <uw-woss-cbr.h>
+#include <algorithm>
 #include <iostream>
 #include <cmath>
+#include "uw-woss-cbr.h"
 #include <mphy.h>
 #include <ip.h>
 #include <rng.h>
@@ -55,11 +56,11 @@ WossCbrModule::WossCbrModule()
 }
 
 void WossCbrModule::updateFirstTimeRx(double time) { 
-  first_time_rx = min(time, first_time_rx); 
+  first_time_rx = std::min(time, first_time_rx); 
 }
 
 void WossCbrModule::updateLastTimeRx(double time) { 
-  last_time_rx = max(time, last_time_rx); 
+  last_time_rx = std::max(time, last_time_rx); 
 }
 
 int WossCbrModule::command(int argc, const char*const* argv)
@@ -70,14 +71,14 @@ int WossCbrModule::command(int argc, const char*const* argv)
   if(argc == 2) {
       if(strcasecmp(argv[1], "getFirstTimeRx")==0) {
         if (debug_) 
-          cout << NOW << "  WossCbrModule::command() getFirstTimeRx called" << endl;
+          std::cout << NOW << "  WossCbrModule::command() getFirstTimeRx called" << std::endl;
 
         tcl.resultf("%f",getFirstTimeRx());
         return TCL_OK;
       }
       else if(strcasecmp(argv[1], "getLastTimeRx")==0) {
         if (debug_) 
-          cout << NOW << "  WossCbrModule::command() getLastTimeRx called" << endl;
+          std::cout << NOW << "  WossCbrModule::command() getLastTimeRx called" << std::endl;
 
         tcl.resultf("%f",getLastTimeRx());
         return TCL_OK;

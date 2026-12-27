@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   bathymetry-gebco-db.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::BathyGebcoDb class
+ * @brief Provides the implementation of woss::BathyGebcoDb class
  *
  * Provides the implementation of the woss::BathyGebcoDb class
  */
@@ -233,7 +233,7 @@ Bathymetry BathyGebcoDb::getValue( const Coord& coords ) const {
     index_vector.push_back((size_t)indexes.second);
 
     bathy_var.getVar(index_vector, &depth);
-    if (lon == GEBCO_NOT_FOUND) {
+    if (depth == GEBCO_NOT_FOUND) {
       std::cout << "BathyGebcoDb::getValue() Couldn't extract current depth" << std::endl;
       return (HUGE_VAL);
     }
@@ -305,7 +305,8 @@ Bathymetry BathyGebcoDb::getValue( const Coord& coords ) const {
   if ( depth != GEBCO_NOT_FOUND && depth <= 0.0 ) 
     return(std::abs(depth));
   else {
-    std::cout << "BathyGebcoDb::getValue() WARNING current coordinates are on land : " << coords << "; altitude = " << depth << std::endl;
+    if (debug)
+      std::cout << "BathyGebcoDb::getValue() WARNING current coordinates are on land : " << coords << "; altitude = " << depth << std::endl;
     return (HUGE_VAL);
   }
 }

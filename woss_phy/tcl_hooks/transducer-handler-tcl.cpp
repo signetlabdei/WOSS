@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   transducer-handler-tcl.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of the the woss::TransducerHandlerTcl class
+ * @brief Provides the implementation of the the woss::TransducerHandlerTcl class
  *
  * Provides the implementation of the the woss::TransducerHandlerTcl class
  */
@@ -53,7 +53,8 @@ static class TransducerHandlerClass : public TclClass {
 
 
 TransducerHandlerTcl::TransducerHandlerTcl()
-: TransducerHandler()
+: TransducerHandler(),
+  debug_(0.0)
 {
   bind( "debug", &debug_);
   
@@ -115,15 +116,20 @@ int TransducerHandlerTcl::command( int argc, const char*const* argv ) {
         std::cout << "TransducerHandlerTcl::command() writeAscii called, type = " 
                   << type_name <<"; path = " << argv[3] << std::endl;
       
-      std::fstream file_out; 
-      file_out.open( argv[3], std::ios::out );
-      assert( file_out.is_open() );
-      
       TMIter it = transducer_map.find( type_name );
       if ( it == transducer_map.end() ) {
         std::cerr << "TransducerHandlerTcl::command() writeAscii error, type " << type_name 
                   << " not found " << std::endl;
                     
+        return TCL_ERROR;
+      }
+
+      std::fstream file_out; 
+      file_out.open( argv[3], std::ios::out );
+
+      if ( !file_out.is_open() ) {
+        std::cerr << "TransducerHandlerTcl::command() writeAscii error, cannot open file " 
+                  << argv[3] << std::endl;
         return TCL_ERROR;
       }
       

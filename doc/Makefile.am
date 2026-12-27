@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -19,4 +19,4 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 
-EXTRA_DIST = README.md doxygen.css
+EXTRA_DIST = CMakeLists.txt README.md MULTITHREAD.md BELLHOP.md doxygen.css woss_db_diagram.dot gen_woss_db_diagram.py

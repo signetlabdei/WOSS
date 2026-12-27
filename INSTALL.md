@@ -3,29 +3,34 @@
 > **Note**  
 > No super-user credentials are needed for any of these installations.
 
-## Compatibilities
+## Compatibility
 
-The current WOSS version has the following [compatibilities](https://woss.dei.unipd.it/#libraries)
+The current WOSS version is compatible with the following [libraries](https://woss.dei.unipd.it/#libraries):
 
-- **Acoustic Toolbox**: July 2026
+- **Acoustic Toolbox**: 2026-12-30 Version
 - **HDF5 library**: v2.1.1
 - **NetCDF C library**: v4.10.1
 - **NetCDF4 C++ library**: v4.3.1
-- **GEBCO databases**: 1D and 2D, 2008, 2014, 2019, 2020, 2022, 2023, 2024, 2025, 2026
+- **GEBCO databases**: 1D and 2D, 2008, 2014, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026
 
 ## Requirements
 
-From WOSS 2.0.0 the support of C++17 is mandatory and it is enforced by the build system.
+The support of C++17 is mandatory and it is enforced by the build system.
 
 Download a recommended version from [Acoustic Toolbox library](https://woss.dei.unipd.it/#libraries)
-and follow installation instructions. The directory path that contains
-the binaries should be in the `$PATH` environment.
+and follow installation instructions. The directory path that contains the binaries should be in the `$PATH` environment.
 
-woss::BellhopArrSyntax::BELLHOP_CREATOR_ARR_FILE_SYNTAX_1 is compliant with Bellhop arr file syntax of the acoustic toolbox library up until the 16 Aug 2016 version.
+**It is recommended to compile the Acoustic Toolbox with the `-O2` optimization in order to avoid any bellhop's fatal error**
 
-woss::BellhopArrSyntax::BELLHOP_CREATOR_ARR_FILE_SYNTAX_2 is compliant with Bellhop arr file syntax of the acoustic toolbox library >= 31 March 2019 version. This is the new factory value. 
+`woss::BellhopArrSyntax::BELLHOP_CREATOR_ARR_FILE_SYNTAX_1` is compliant with Bellhop arr file syntax of the acoustic toolbox library up until the 16 Aug 2016 version.
+
+`woss::BellhopArrSyntax::BELLHOP_CREATOR_ARR_FILE_SYNTAX_2` is compliant with Bellhop arr file syntax of the acoustic toolbox library >= 31 March 2019 version. This is the new factory value. 
 
 WOSS is now requiring NetCDF4 with HDF5 support in order to be able to read the latest GEBCO dataset.
+
+For **3D Bellhop** (`woss::BellhopModel::BELLHOP_3D` and `woss::BellhopModel::BELLHOP_N2D`), a 3D Bellhop build binary
+(`bellhop3d.exe`, producing `xyz` grids) must also be available on the `$PATH`, in the
+same way as the 2D `bellhop.exe` executable described above. WOSS always invokes the 3D binary under this exact name (`woss::BellhopWoss::WOSS_BELLHOP_3D_BIN_NAME`), regardless of any custom executable name set through `setBellhopBinName()` / `WossBellhopBinName`.
 
 ## NetCDF installation
 
@@ -70,7 +75,7 @@ WOSS can also be built using CMake as an alternative to the autotools build syst
 
 ### Prerequisites
 
-- CMake 3.10 or higher
+- CMake 3.13 or higher
 - C++17 compatible compiler (GCC 7+, Clang 5+, MSVC 2017+)
 - Optional: Doxygen (for documentation generation)
 
@@ -90,8 +95,8 @@ WOSS can also be built using CMake as an alternative to the autotools build syst
       - ***Suggestion***: run a specific scenario with `RelWithDebInfo` then move to `Release` once the simulation scenario is working.
    - `-DCMAKE_INSTALL_PREFIX=<install_path>` ***optional*** - Path where libraries and headers will be installed (equivalent to `--prefix` in autotools)
    - `--fresh` ***optional*** - Cleans the build directory before reconfiguring it
-   - `-G "Unix Makefiles"` ***optional*** - configures CMake to build the project with *make*
-   - `-G Ninja` ***optional*** - configures Cmake to build the project with *ninja*
+   - `-G "Unix Makefiles"` ***optional*** - configures CMake to build the project with `make`
+   - `-G Ninja` ***optional*** - configures Cmake to build the project with `ninja`
 4. Build:
    ```bash
    cmake -B ./build [options]
@@ -109,7 +114,7 @@ WOSS can also be built using CMake as an alternative to the autotools build syst
    ```bash
    cmake --build ./build -t clean
    ```
-7. Build the documentation with
+8. Build the documentation with
    ```bash
    doxygen
    ```
@@ -177,8 +182,8 @@ cmake --install ./build
 2. open a terminal and cd into that directory;
 3. run `./autogen.sh`
 4. run `./configure` with the following options:
-  - `--with-ns-allinone=<ns2-allinone_path>` ***optional*** see [Examples](#examples) below in order to avoid gcc-13 compilation error.
-  - `--with-nsmiracle=<ns-miracle_path>` ***optional*** see [Examples](#examples) below in order to avoid gcc-13 compilation error.
+  - `--with-ns-allinone=<ns2-allinone_path>` ***optional*** see the Examples section below in order to avoid gcc-13 compilation error.
+  - `--with-nsmiracle=<ns-miracle_path>` ***optional*** see the Examples section below in order to avoid gcc-13 compilation error.
   - `--with-netcdf4=<NetCDF4_installation_path>` ***optional***, the same mentioned in the Requirements section, if NetCDF4 was installed with no `--prefix`, the default path SHOULD be `/usr/local`
   - `--prefix=<path_where_libraries_will_be_installed>` ***optional***
    this path should be the same one used with NS-Miracle installation.

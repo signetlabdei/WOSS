@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   transducer-definitions.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for the woss::Transducer class
+ * @brief Provides the interface for the woss::Transducer class
  *
  * Provides the interface for the woss::Transducer class
  */
@@ -57,8 +57,13 @@ namespace woss {
 
   static constexpr inline double TRANSDUCER_NOT_SET = (-1000);
 
+  static constexpr inline int TRANSDUCER_WRITE_PRECISION = ( 17 ); 
+
+  static constexpr inline int TRANSDUCER_WRITE_MARGIN = ( TRANSDUCER_WRITE_PRECISION + 9 );
+
+
   /**
-  * \brief Transducer class
+  * @brief Transducer class
   *
   * woss::Transducer
   **/
@@ -135,14 +140,14 @@ namespace woss {
 
     /**
     * Transducer virtual factory method
-    * @param beam_map map linking a woss::PDouble angle [dec degrees] (with precision beam_precision) 
     * to a signed power gain [decibel]
-    * @param conductance_map map linking a woss::PDouble frequency [hz] (with precision conductance_precision) 
     * to conductance value
-    * @param tvr_map map linking a woss::PDouble frequency [hz] (with precision tvr_precision) 
     * to a TVR value [db re 1 uPa/V @ 1m]
-    * @param ocv_map map linking a woss::PDouble frequency [hz] (with precision ocv_precision) 
     * to a OCV value [db re 1V/uPa]
+    * @param beam_precision precision of woss::PDouble objects representing angles
+    * @param conduct_precison precision of woss::PDouble objects representing frequency
+    * @param tvr_precision precision of woss::PDouble objects representing frequency
+    * @param ocv_precision precision of woss::PDouble objects representing frequency
     * @return a std::unique_ptr to a heap-created Transducer object
     **/
     virtual std::unique_ptr<Transducer> create( long double beam_precision = BEAM_PATTERN_CUSTOM_BEAM_PRECISION, long double conduct_precison = CONDUCTANCE_CUSTOM_FREQUENCY_PRECISION, 
@@ -308,32 +313,32 @@ namespace woss {
 
     /**
     * Inserts and doesn't replace a conductance value at given frequency
-    * @param angle frequency [hz]. The corresponding PDouble will take Transducer::conductance_precision as precision
     * @param conductance conductance value [uS]
+    * @param frequency frequency [hz]
     * @return <i>true</i> if inserted, <i>false</i> otherwise
     **/
     bool conductance_insert( double frequency, double conductance );
 
     /**
     * Inserts and doesn't replace a complex impedance value at given frequency
-    * @param angle frequency [hz]. The corresponding PDouble will take Transducer::conductance_precision as precision
-    * @param conductance complex impedance [uS + j uF]
+    * @param frequency frequency [hz]. The corresponding PDouble will take Transducer::conductance_precision as precision
+    * @param impedance complex impedance [uS + j uF]
     * @return <i>true</i> if inserted, <i>false</i> otherwise
     **/
     bool conductance_insert( double frequency, const std::complex<double>& impedance );
 
     /**
     * Replaces a conductance at given frequency
-    * @param angle frequency [hz]. The corresponding PDouble will take Transducer::conductance_precision as precision
     * @param conductance conductance value  [uS]
+    * @param frequency frequency [hz]
     * @return reference to <b>*this</b>
     **/     
     Transducer& conductance_replace( double frequency, double conductance );
 
     /**
     * Replaces a conductance at given frequency
-    * @param angle frequency [hz]. The corresponding PDouble will take Transducer::conductance_precision as precision
-    * @param conductance complex impedance [uS + j uF]
+    * @param frequency frequency [hz]. The corresponding PDouble will take Transducer::conductance_precision as precision
+    * @param impedance complex impedance [uS + j uF]
     * @return reference to <b>*this</b>
     **/
     Transducer& conductance_replace( double frequency, const std::complex<double>& impedance );
@@ -603,9 +608,13 @@ namespace woss {
     /**
     * Writes the beam pattern to the given stream
     * @param stream_out const reference to an ostream instance
-    * @param rotation beam pattern rotation [decimal degrees]
-    * @param mult_costant value to be added
-    * @param add_costant value to be multiplied by
+    * @param tx ns address type of transmitter node
+    * @param rx ns address type of receiver node
+    * @param init_bearing initial bearing of the beam pattern
+    * @param vert_rot vertical rotation of the beam pattern
+    * @param horiz_rot horizontal rotation of the beam pattern
+    * @param mult_costant value to be multiplied by
+    * @param add_costant value to be added
     * @return true if method was successful, false otherwise
     **/
     bool writeVertBeamPattern( std::ostream& stream_out, const CoordZ& tx, const CoordZ& rx, double init_bearing, double vert_rot = 0, double horiz_rot = 0, double mult_costant = 1, double add_costant = 0 ) const;
@@ -613,6 +622,8 @@ namespace woss {
     /**
     * Write SPL values for all frequencies to the given steram
     * @param stream_out const reference to an ostream instance
+    * @param frequency_step frequency step in [hZ]
+    * @param power input power [W]
     * @return true if method was successful, false otherwise
     **/
     bool writeSPL( std::ostream& stream_out, double frequency_step, double power ) const;
@@ -626,21 +637,21 @@ namespace woss {
 
     /**
     * Write values out to the given binary stream
-    * @param stream_out const reference to an ostream instance
+    * @param file_out const reference to an fstream instance
     * @return true if method was successful, false otherwise
     **/
     virtual bool writeBinary( std::fstream& file_out ) const;
 
     /**
     * Sets the tranduscer's max power
-    * @param double max power in [W]
+    * @param power max power in [W]
     * @return reference to <b>*this</b>
     **/
     Transducer& setMaxPower( double power );
 
     /**
     * Sets the tranduscer's max power
-    * @param double max power in [W]
+    * @param cycle duty cycle value
     * @return reference to <b>*this</b>
     **/
     Transducer& setDutyCycle( double cycle );
@@ -790,11 +801,11 @@ namespace woss {
     
     /**
     * >> operator
-    * @param os left operand ostream reference
-    * @param instance right operand const Transducer reference
-    * @return <i>os</i> reference after the operation
+    * @param is left operand istream reference
+    * @param instance right operand Transducer reference
+    * @return <i>is</i> reference after the operation
     **/ 
-    friend std::ostream& operator>>( std::istream& is, const Transducer& instance );
+    friend std::istream& operator>>( std::istream& is, Transducer& instance );
 
     /**
     * Sets debug flag for all instances
@@ -894,7 +905,9 @@ namespace woss {
     * Returns a value for given frequency in the given map and with given precision. 
     * @param frequency frequency [decimal degrees]
     * @param map one of the transducer's map
-    * @param map precision
+    * @param precision precision
+    * @param use_linear flag enabling the 10^(value/costant) conversion of the found value
+    * @param costant constant used as divisor of the 10^(value/costant) conversion (default 20.0)
     * @return value found
     **/
     virtual double getValue( double frequency, const std::map< PDouble, double >& map, long double precision, bool use_linear = false, double costant = 20.0 ) const;
@@ -902,20 +915,23 @@ namespace woss {
     /**
     * Adds a value to the current beam pattern
     * @param value value to be added
+    * @param map one of the transducer's map
     **/
-    virtual void beampattern_sum( double value, BeamPowerMap& map );
+    virtual void beampattern_sum( double value, BeamPowerMap& map ) const;
 
     /**
     * The current beam pattern is multiplied by given value
     * @param value value
+    * @param map one of the transducer's map
     **/
-    virtual void beampattern_multiply( double value, BeamPowerMap& map );
+    virtual void beampattern_multiply( double value, BeamPowerMap& map ) const;
 
     /**
     * Rotates the current beam pattern of a given angle
-    * @param value angle [decimal degrees]
+    * @param angle angle [dec degrees]
+    * @param map one of the transducer's map
     **/
-    virtual void beampattern_rotate( double angle, BeamPowerMap& map );
+    virtual void beampattern_rotate( double angle, BeamPowerMap& map ) const;
     
     
     /**
@@ -930,7 +946,7 @@ namespace woss {
     
     /**
     * Imports values in the given map with given precision from the given binary stream
-    * @param stream_in const reference to an istream instance
+    * @param file_in const reference to an fstream instance
     * @param map any of the transducer's map   
     * @param precision map PDouble keys precision    
     * @param is_angle flag to signal if the input map is a beam pattern map    
@@ -948,7 +964,7 @@ namespace woss {
 
     /**
     * Writes values in the given map with given precision to the given binary stream
-    * @param stream_out const reference to an ostream instance
+    * @param file_out const reference to an fstream instance
     * @param map any of the transducer's map      
     * @return true if method was successful, false otherwise
     **/
@@ -1039,17 +1055,16 @@ namespace woss {
   }
 
   inline Transducer& Transducer::beampattern_replace( double angle, double power ) { 
-    normalizeAngle(angle);
-    beam_power_map[PDouble(angle, beam_precision)] = power;
+    beam_power_map[PDouble(normalizeAngle(angle), beam_precision)] = power;
     return *this;
   }
 
   inline Transducer::BPMCIter Transducer::beampattern_find( double angle ) const { 
-    return beam_power_map.find(angle);
+    return beam_power_map.find( PDouble(angle, beam_precision) );
   }
 
   inline Transducer& Transducer::beampattern_erase( double angle ) { 
-    beam_power_map.erase(angle);
+    beam_power_map.erase( PDouble(angle, beam_precision) );
     return *this;
   }
 
@@ -1111,11 +1126,11 @@ namespace woss {
   } 
 
   inline Transducer::CMCIter Transducer::conductance_find( double frequency ) const { 
-    return conductance_map.find(frequency);
+    return conductance_map.find( PDouble(frequency, conductance_precision) );
   }
 
   inline Transducer& Transducer::conductance_erase( double frequency ) { 
-    conductance_map.erase(frequency);
+    conductance_map.erase( PDouble(frequency, conductance_precision) );
     return *this;
   }
 
@@ -1166,11 +1181,11 @@ namespace woss {
   }
 
   inline Transducer::CMCIter Transducer::tvr_find( double frequency ) const { 
-    return tvr_map.find(frequency);
+    return tvr_map.find( PDouble(frequency, tvr_precision) );
   }
 
   inline Transducer& Transducer::tvr_erase( double frequency ) { 
-    tvr_map.erase(frequency);
+    tvr_map.erase( PDouble(frequency, tvr_precision) );
     return *this;
   }
 
@@ -1221,11 +1236,11 @@ namespace woss {
   }
 
   inline Transducer::CMCIter Transducer::ocv_find( double frequency ) const { 
-    return ocv_map.find(frequency);
+    return ocv_map.find( PDouble(frequency, ocv_precision) );
   }
 
   inline Transducer& Transducer::ocv_erase( double frequency ) { 
-    ocv_map.erase(frequency);
+    ocv_map.erase( PDouble(frequency, ocv_precision) );
     return *this;
   }
 

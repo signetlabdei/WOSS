@@ -1,6 +1,6 @@
 # WOSS - World Ocean Simulation System -
 # 
-# Copyright (C) 2009 2025 Federico Guerra 
+# Copyright (C) 2009 2027 Federico Guerra 
 # and regents of the SIGNET lab, University of Padova
 # 
 # Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -19,7 +19,7 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 
-EXTRA_DIST =    definitions.h definitions.cpp definitions-handler.h definitions-handler.cpp \
+EXTRA_DIST = definitions.h definitions.cpp definitions-handler.h definitions-handler.cpp \
 		sediment-definitions.h sediment-definitions.cpp \
 		time-definitions.h time-definitions.cpp \
 		coordinates-definitions.h coordinates-definitions.cpp \
@@ -27,10 +27,10 @@ EXTRA_DIST =    definitions.h definitions.cpp definitions-handler.h definitions-
 		time-arrival-definitions.h time-arrival-definitions.cpp \
 		pressure-definitions.h pressure-definitions.cpp \
 		custom-precision-double.h custom-precision-double.cpp \
-                singleton-definitions.h location-definitions.h location-definitions.cpp \
-                random-generator-definitions.h random-generator-definitions.cpp \
-	        transducer-definitions.h transducer-definitions.cpp \
-                transducer-handler.h transducer-handler.cpp \
+    singleton-definitions.h location-definitions.h location-definitions.cpp \
+    random-generator-definitions.h random-generator-definitions.cpp \
+	  transducer-definitions.h transducer-definitions.cpp \
+    transducer-handler.h transducer-handler.cpp \
 		altimetry-definitions.h altimetry-definitions.cpp \
 		README.md
 

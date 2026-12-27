@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -23,7 +23,7 @@
  * @file   sediment-deck41-marsden-db.cpp
  * @author Federico Guerra
  * 
- * \brief Provides the implementation of woss::SedimDeck41MarsdenDb class
+ * @brief Provides the implementation of woss::SedimDeck41MarsdenDb class
  *
  * Provides the implementation of the woss::SedimDeck41MarsdenDb class
  */

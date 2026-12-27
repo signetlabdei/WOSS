@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -24,7 +24,7 @@
  * @file   ssp-definitions.h
  * @author Federico Guerra
  *
- * \brief  Definitions and library for Sound Speed Profiles 
+ * @brief  Definitions and library for Sound Speed Profiles 
  *
  * Definitions and library for woss::SSP (Sound Speed profile) class
  */
@@ -237,8 +237,12 @@ namespace woss {
   **/
   static constexpr inline double SSP_CUSTOM_DEPTH_STEPS = (20.0);
 
+  static constexpr inline double SSP_MIN_ALLOWED_VALUE = (1400.0);
+
+  static constexpr inline double SSP_MAX_ALLOWED_VALUE = (1700.0);
+
   /**
-  * \brief SSP class offers multiple creation and manipulation capabilities for sound speed profile
+  * @brief SSP class offers multiple creation and manipulation capabilities for sound speed profile
   *
   * SSP can store all information related to a sound speed profile: temperature [C°], pressure [bar], salinity [psu] and sound speed [m/s].
   * It offers capabilities for arithmetic computations, sound speed calculations (Chen and Millero equations), depth to pressure conversions 
@@ -522,7 +526,7 @@ namespace woss {
     * Checks the validity of sound speed profile provided
     * @return <i>true</i> if it has at least one value, <i>false</i> otherwise
     **/
-    virtual bool isValid() const { return( !ssp_map.empty() ); }
+    virtual bool isValid() const { return( !ssp_map.empty() && (getMinSSPValue() >= SSP_MIN_ALLOWED_VALUE) && (getMaxSSPValue() <= SSP_MAX_ALLOWED_VALUE) ); }
 
     /**
     * Checks if the sound speed profile provided can be transformed
@@ -541,6 +545,9 @@ namespace woss {
     * If both depth are not changed while depth steps is increased, all data will be linearly interpolated.
     * If the SSP is extended in depth, sound speed will be calculated from last known temperature and salinity, 
     * while pressure will be calculated from depth conversion.
+    * The total_depth_steps count is honored for EVERY profile (randomizable or not): the
+    * result has exactly total_depth_steps equally-spaced depth points (values <= 0 fall
+    * back to the source profile node count before the branches).
     * @param coordinates coordinates for pressure, depth conversion corrections
     * @param new_min_depth miminum depth [m] of the new SSP
     * @param new_max_depth maximum depth [m] of the new SSP
@@ -693,7 +700,7 @@ namespace woss {
 
     /**
     * Assignment operator
-    * @param copy const reference to a SSP object to be copied
+    * @param x const reference to a SSP object to be copied
     * @return SSP reference to <i>this</i>
     **/
     SSP& operator=( const SSP& x ) = default;
@@ -891,7 +898,7 @@ namespace woss {
 
     /**
     * >> operator
-    * @param os left operand ostream reference
+    * @param is left operand istream reference
     * @param instance right operand const SSP reference
     * @return <i>os</i> reference after the operation
     **/ 
@@ -1161,6 +1168,8 @@ namespace woss {
     **/ 
     constexpr double gibbs(int ns, int nt, int np, double sa, double t, double p) const;
 
+    void validateSSPMap();
+
   };
 
   //non-inline operator declarations
@@ -1256,13 +1265,18 @@ namespace woss {
 
   inline const SSP operator-( const double left, const SSP& right ) {
     SSP ret_val ( right );
-    ret_val -= left;
+    ret_val *= -1.0;
+    ret_val += left;
     return ret_val;
   }
 
   inline const SSP operator/( const double left, const SSP& right ) {
-    SSP ret_val ( right );
-    ret_val /= left;
+    SSP ret_val;
+
+    for ( const auto& it : right ) {
+      ret_val.insertValue( (double) it.first, left / it.second );
+    }
+
     return ret_val;
   }
 
@@ -1305,7 +1319,7 @@ namespace woss {
   }
 
   inline constexpr double SSP::g_z( double lat ) const { 
-    return( 9.780318 * ( 1.0 + 5.2788 * 10e-3 * pow(sin(lat), 2.0) + 2.36 * 10e-5 * pow(sin(lat),4.0) ) ); 
+    return( 9.780318 * ( 1.0 + 0.0052788 * pow(sin(lat), 2.0) + 0.0000236 * pow(sin(lat), 4.0) ) );
   }
 
   inline constexpr double SSP::calculateSSP(double temperature, double salinity, double pressure) const {

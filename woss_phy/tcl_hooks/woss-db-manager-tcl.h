@@ -1,6 +1,6 @@
 /* WOSS - World Ocean Simulation System -
  * 
- * Copyright (C) 2009 2025 Federico Guerra
+ * Copyright (C) 2009 2027 Federico Guerra
  * and regents of the SIGNET lab, University of Padova
  *
  * Author: Federico Guerra - WOSS@guerra-tlc.com
@@ -21,10 +21,10 @@
 
 
 /**
- * @file   woss-db-manager.h
+ * @file   woss-db-manager-tcl.h
  * @author Federico Guerra
  * 
- * \brief Provides the interface for woss::WossDbManager class
+ * @brief Provides the interface for woss::WossDbManager class
  *
  * Provides the interface for the woss::WossDbManager class
  */
@@ -42,7 +42,7 @@
 namespace woss {
 
   /**
-  * \brief Tcl hooks for WossDbManager class
+  * @brief Tcl hooks for WossDbManager class
   *
   * Tcl hooks for WossDbManager class
 	* 
@@ -84,8 +84,12 @@ namespace woss {
     *  <li><b>setCustomSSP &lt;<i>tx latitude [decimal degrees]</i>&gt; &lt;<i>tx longitude [decimal degrees]</i>&gt; &lt;<i>bearing [decimal degrees]</i>&gt;
     *                      &lt;<i>TimeTcl object</i>&gt; &lt;<i>SSP file pathname</i>&gt; </b>: 
     *     imports from file and sets the custom SSP for given transmitter coordinates, bearing and Time; @see importCustomSSP
+    *     The range column of the file is a string token: "*" means all ranges, a numeric token is that
+    *     literal range [m], any other token aborts the import.
     *  <li><b>setCustomSSP &lt;<i>TimeTcl object</i>&gt; &lt;<i>SSP file pathname</i>&gt; </b>: 
     *     imports from file and sets the custom SSP for all Woss instances and give Time value; @see importCustomSSP
+    *     The range column of the file is a string token: "*" means all ranges, a numeric token is that
+    *     literal range [m], any other token aborts the import.
     *  <li><b>setCustomBathymetry &lt;<i>tx latitude [decimal degrees]</i>&gt; &lt;<i>tx longitude [decimal degrees]</i>&gt; &lt;<i>tx bearing [decimal degrees]</i>&gt;
     *                             &lt;<i>total range-depth values</i>&gt; &lt;<i>range [m]</i>&gt; &lt;<i>depth [m]</i>&gt; <i>...</i> </b>: 
     *     imports on the fly and sets CustomBathymetry for given transmitter coordinates and bearing; If <i>total range-depth values</i>
@@ -107,12 +111,13 @@ namespace woss {
 
     protected:
 
+    /** Debug flag mirror (Tcl debug_) **/
     double debug_;
 
   };
 
 }
 
-#endif // WOSS_NS_MIRACLE_SUPPORT
+#endif /* WOSS_NS_MIRACLE_SUPPORT */
 
 #endif /* WOSS_DB_MANAGER_IMPLEMENT_TCL_H */
